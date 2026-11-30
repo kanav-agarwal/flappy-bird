@@ -225,7 +225,11 @@ const WHY={insecure:'Your phone only gives the motion sensor to secure (https://
  noevents:'No motion data arrived from the phone. Check that motion access isn’t switched off for your browser, then tap Try tilt again.',
  none:'This browser has no motion sensor support.'};
 function orientAngle(){return(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0)}
-function first(){if(!tilt.got){tilt.got=true;setTimeout(()=>{tilt.center=tilt.raw},120)}}
+const snap=r=>Math.round(r/90)*90;
+function first(){if(!tilt.got){tilt.got=true;setTimeout(()=>{tilt.center=snap(tilt.raw)},150)}}
+let snapT=0;
+function recentre(dt){if(!tilt.got)return;const d=Math.abs(angDiff((tilt.raw-tilt.center)*Math.PI/180,0))*180/Math.PI;if(d>62){snapT+=dt;if(snapT>.45){tilt.center=snap(tilt.raw);snapT=0;banner('Steering re-centred','Hold the phone level to drive straight')}}else snapT=0}
+addEventListener('orientationchange',()=>setTimeout(()=>{if(tilt.got)tilt.center=snap(tilt.raw)},400));
 function onMot(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||g.y==null||Math.hypot(g.x,g.y)<2.5)return;tilt.src='motion';tilt.raw=-Math.atan2(g.x,g.y)*180/Math.PI;first()}
 function onOri(e){if(tilt.src==='motion'||(e.beta==null&&e.gamma==null))return;tilt.src='ori';const a=orientAngle();tilt.raw=a===90?e.beta:(a===-90||a===270)?-e.beta:e.gamma;first()}
 async function enableTilt(){if(tilt.on)return;tilt.on=true;tilt.got=false;tilt.why='';
@@ -261,7 +265,7 @@ function pause(){state='pause';renderOpts($('opts2'));$('laps').innerHTML=laps.l
 function resume(){$('pause').classList.remove('on');state='play';if(audio.ac)audio.ac.resume();applySet()}
 $('menuBtn').onclick=()=>state==='play'?pause():resume();$('resume').onclick=resume;
 $('retilt').onclick=()=>{SET.steer='tilt';saveSet();tilt.blocked=false;tilt.on=false;resume();enableTilt()};
-$('calib').onclick=()=>{tilt.center=tilt.raw;banner('Tilt centred','')};$('reset').onclick=()=>{resume();resetTrack()};
+$('calib').onclick=()=>{tilt.center=tilt.raw;banner('Tilt centred','Straight ahead set to how you hold it now')};$('reset').onclick=()=>{resume();resetTrack()};
 let clearArm=false;$('clear').onclick=()=>{if(!clearArm){clearArm=true;$('clear').textContent='Tap again to clear';setTimeout(()=>{clearArm=false;$('clear').textContent='Clear best lap'},3000);return}best={t:Infinity,split:null,ghost:null,sec:[Infinity,Infinity,Infinity]};try{localStorage.removeItem('lvf1best')}catch(e){}clearArm=false;$('clear').textContent='Best lap cleared'};
 let started=false;
 function startGame(e){if(e&&e.cancelable)e.preventDefault();if(started)return;started=true;$('start').classList.remove('on');document.body.classList.add('playing');state='play';
@@ -370,7 +374,7 @@ function hud(){
 // ---------- loop ----------
 let last=performance.now(),time=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
-  if(state==='play'){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)step(dt/n);timing(dt);if(B){B.t-=dt;if(B.t<=0)B=null}}
+  if(state==='play'){recentre(dt);const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)step(dt/n);timing(dt);if(B){B.t-=dt;if(B.t<=0)B=null}}
   sync(dt,time);R3.render(scene,camera);hud();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
