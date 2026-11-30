@@ -402,7 +402,7 @@ function step(dt){
   if(car.pit){[thr,brk,st]=pitControls(car,dt)}
   thrK=thr;brakeK=brk;car.stShow=st;
   phys(car,thr,brk,st,dt,!!(K.ShiftLeft||K.ShiftRight||K.KeyE||P.boost));
-  if(car.wall){if(wallT<=0&&car.v>3){shake=Math.min(1,car.v/40);if(lapOn&&lapValid){lapValid=false;banner('Wall contact','Lap invalidated')}}wallT=.4;if(car.wallV>20)hitDamage(car,(car.wallV-18)*.03)}
+  if(car.wall){if(wallT<=0&&car.v>3){shake=Math.min(1,car.v/40);const forced=time-(car.hitT??-99)<2.5;if(lapOn&&lapValid&&!forced){lapValid=false;banner('Wall contact','Lap invalidated')}else if(forced&&raceState==='race')banner('Pushed into the wall by '+car.hitBy,'No penalty for you')}wallT=.4;if(car.wallV>20)hitDamage(car,(car.wallV-18)*.03)}
   if(wallT>0)wallT-=dt;if(contactT>0)contactT-=dt;
   trackLimits(dt);
   for(const c of ai)if(!c.out)aiDrive(c,dt);else{c.v*=Math.pow(.2,dt)}
@@ -413,7 +413,7 @@ function hitDamage(c,amt){if(raceState!=='race'||c.out)return;c.dmg=Math.min(1,(
   else if(c===car&&amt>.08)banner('Damage',Math.round(c.dmg*100)+'% · box to fix the front wing')}
 function callVSC(why){if(vscT>0||vscCool>raceT||raceState!=='race')return;vscT=18;vscCool=raceT+40;vscBase=posOf(car);vscOver=0;vscWarned=false;banner('Virtual Safety Car','Incident: '+why+' · slow down, no overtaking')}
 function trackLimits(dt){if(car.pit||car.out||raceState==='lights')return;const off=Math.abs(car.lat)>HW+1;
-  if(off&&!car.offTL){car.offTL=true;if(car.tlT>time)return;car.tlT=time+3;if(lapOn&&lapValid){lapValid=false}
+  if(off&&!car.offTL){car.offTL=true;if(time-(car.hitT??-99)<2.5){if(car.tlT<=time){car.tlT=time+3;banner('Forced off by '+car.hitBy,'No track limits strike')}return}if(car.tlT>time)return;car.tlT=time+3;if(lapOn&&lapValid){lapValid=false}
     if(raceState==='race'&&SET.stewards){car.strikes=(car.strikes||0)+1;if(car.strikes<3)banner('Track limits','Strike '+car.strikes+' · lap time deleted');else if(car.strikes===3)banner('Black and white flag','Track limits · one more and it’s a penalty');else{car.pen+=5;banner('Penalty: 5 s','Repeated track limits')}}
     else banner('Track limits','Lap time deleted')}
   else if(!off)car.offTL=false}
@@ -474,7 +474,7 @@ function collide(){const all=[car,...ai];
       const nx=dx/d,nz=dz/d,pen=(2.05-d)/2;a.x-=nx*pen;a.z-=nz*pen;b.x+=nx*pen;b.z+=nz*pen;
       const va=[Math.cos(a.h)*a.v-Math.sin(a.h)*a.sv,Math.sin(a.h)*a.v+Math.cos(a.h)*a.sv],vb=[Math.cos(b.h)*b.v-Math.sin(b.h)*b.sv,Math.sin(b.h)*b.v+Math.cos(b.h)*b.sv];
       const rel=(vb[0]-va[0])*nx+(vb[1]-va[1])*nz;if(rel>=0)continue;const J=-1.25*rel/2;if(J>=9&&raceState==='race'){hitDamage(a,(J-8)*.04);hitDamage(b,(J-8)*.04)}
-      if((a===car||b===car)&&J>1){shake=Math.max(shake,Math.min(1,J/8));const o=a===car?b:a;if(SET.stewards&&raceState==='race'&&J>1.5)judge(o,J);else if(contactT<=0&&J>2.5){banner('Contact!','');contactT=2}}
+      if((a===car||b===car)&&J>1){shake=Math.max(shake,Math.min(1,J/8));const o=a===car?b:a;car.hitT=time;car.hitBy=o.code;if(SET.stewards&&raceState==='race'&&J>1.5)judge(o,J);else if(contactT<=0&&J>2.5){banner('Contact!','');contactT=2}}
       push(a,-J*nx,-J*nz,oa);push(b,J*nx,J*nz,ob);}}}
 function timing(dt){
   const i=car.idx;
