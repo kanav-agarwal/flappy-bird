@@ -158,8 +158,8 @@ ribbon(-HW,HW,.02,.02,1,new THREE.MeshLambertMaterial({map:asphalt,side:THREE.Do
 for(let s=1;s<=10;s++){const i=(N-Math.round(s*8/DS))%N,o=(s%2?-1:1)*3.5;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.25),new THREE.MeshBasicMaterial({color:0xf4f4f4}));m.rotation.x=-Math.PI/2;m.rotation.z=-HD[i]-Math.PI/2;m.position.set(PX[i]-Math.sin(HD[i])*o,.05,PZ[i]+Math.cos(HD[i])*o);scene.add(m)}
 function label(txt,bg,fg,w,h){return cnv(256,128*h/w*2,(g,cw,ch)=>{g.fillStyle=bg;g.fillRect(0,0,cw,ch);g.fillStyle=fg;g.font='900 '+Math.round(ch*.62)+'px "Titillium Web", Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,cw/2,ch*.55)})}
 function board(i,side,dist2,txt,bg,fg,w,h,y){const hx=Math.cos(HD[i]),hz=Math.sin(HD[i]),rx=-hz,rz=hx;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:label(txt,bg,fg,w,h)}));m.position.set(PX[i]+rx*side*dist2,y,PZ[i]+rz*side*dist2);m.rotation.y=Math.atan2(-hx,-hz);scene.add(m);return m}
-for(const c of corners){if(c.v>60)continue;const side=KA[c.i]>0?-1:1;for(const d of[300,200,100]){const i=(c.bp-Math.round(d/DS)+N)%N;board(i,side,WALL+.6,String(d),'#f4f4f4','#111',2.6,1.6,2.2)}}
-turnIdx.forEach((i,k)=>{const side=KA[i]>0?-1:1;board((i-8+N)%N,side,WALL+.7,'T'+(k+1),'#ff2e88','#fff',3,1.5,5.2)});
+for(const c of corners){if(c.v>60)continue;const side=KA[c.i]>0?-1:1;for(const d of[300,200,100]){const i=(c.bp-Math.round(d/DS)+N)%N;board(i,side,WALL+1.7,String(d),'#f4f4f4','#111',2.6,1.6,2.2)}}
+turnIdx.forEach((i,k)=>{const side=KA[i]>0?-1:1;board((i-8+N)%N,side,WALL+1.8,'T'+(k+1),'#ff2e88','#fff',3,1.5,5.2)});
 // floodlights
 {const pts=[];for(let i=0;i<N;i+=16){const s=(i/16)%2?1:-1;pts.push([PX[i]-Math.sin(HD[i])*s*(WALL+1.4),PZ[i]+Math.cos(HD[i])*s*(WALL+1.4),HD[i],s])}
   const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.15,.2,13,6),new THREE.MeshLambertMaterial({color:0x3a3d4a}),pts.length),head=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,.4,.8),new THREE.MeshBasicMaterial({color:0xfff4d6}),pts.length);
@@ -182,8 +182,12 @@ let sphereTex,sphereCtx;
   const s=new THREE.Mesh(new THREE.SphereGeometry(SPH.r,48,32),new THREE.MeshBasicMaterial({map:sphereTex}));s.position.set(SPH.x,SPH.r*.92,SPH.z);scene.add(s)}
 function paintSphere(t){const g=sphereCtx;for(let i=0;i<16;i++){g.fillStyle='hsl('+((t*40+i*22)%360)+',90%,'+(45+10*Math.sin(t+i))+'%)';g.fillRect(0,i*16,512,16)}g.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<40;i++){const x=(i*61+t*80)%512,y=60+((i*37)%140);g.beginPath();g.arc(x,y,5,0,6.3);g.fill()}sphereTex.needsUpdate=true}
 for(const [x,y,t,c] of[[-30,1500,'CASINO','#ff2e88'],[30,1200,'HOTEL','#2fe3d0'],[-32,800,'SHOWS','#ffd23f'],[30,420,'BUFFET','#b26bff'],[-30,200,'POKER','#ff7a2e'],[34,1700,'SLOTS','#4d7cff']]){const tex=label(t,'#07081a',c,24,6);const m=new THREE.Mesh(new THREE.PlaneGeometry(24,6),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));const i=nearest(x*SC,-y*SC);m.position.set(x*SC,22,-y*SC);m.rotation.y=-HD[i]+Math.PI/2*(x<0?1:-1)+Math.PI/2;scene.add(m)}
-{const i=(N-60)%N,s=1,hx=Math.cos(HD[i]),hz=Math.sin(HD[i]),rx=-hz,rz=hx;for(let k=0;k<3;k++){const j=(N-140+k*90)%N;const g=new THREE.Mesh(new THREE.BoxGeometry(80,14,22),new THREE.MeshLambertMaterial({color:0x2b2f45}));g.position.set(PX[j]-Math.sin(HD[j])*(WALL+16),7,PZ[j]+Math.cos(HD[j])*(WALL+16));g.rotation.y=-HD[j];scene.add(g);const r=new THREE.Mesh(new THREE.BoxGeometry(80,.6,23),new THREE.MeshBasicMaterial({color:0xff2e88}));r.position.copy(g.position);r.position.y=14.3;r.rotation.y=-HD[j];scene.add(r)}
-  const pit=new THREE.Mesh(new THREE.BoxGeometry(260,12,26),new THREE.MeshLambertMaterial({color:0xe9e6f5}));const j=(N-30)%N;pit.position.set(PX[j]+Math.sin(HD[j])*(WALL+20),6,PZ[j]-Math.cos(HD[j])*(WALL+20));pit.rotation.y=-HD[j];scene.add(pit)}
+// grandstands (left) and pit building (right), built from short pieces that follow the track so nothing cuts across it
+{const seg=(from,to,side,off,dep,ht,mat,cap)=>{for(let k=from;k<to;k+=5){const i=(k+N)%N,j=(k+5+N)%N,rx=-Math.sin(HD[i]),rz=Math.cos(HD[i]),len=Math.hypot(PX[j]-PX[i],PZ[j]-PZ[i])+.6,mx=(PX[i]+PX[j])/2+rx*side*(off+dep/2),mz=(PZ[i]+PZ[j])/2+rz*side*(off+dep/2);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(len*(1+(off+dep/2)*Math.abs(KA[i])),ht,dep),mat);m.position.set(mx,ht/2,mz);m.rotation.y=-HD[i];scene.add(m);if(cap){const c=new THREE.Mesh(new THREE.BoxGeometry(len*(1+(off+dep)*Math.abs(KA[i])),.6,dep+1),cap);c.position.set(mx,ht+.3,mz);c.rotation.y=-HD[i];scene.add(c)}}};
+  const stand=new THREE.MeshLambertMaterial({color:0x2b2f45}),neon=new THREE.MeshBasicMaterial({color:0xff2e88}),pitM=new THREE.MeshLambertMaterial({color:0xe9e6f5});
+  seg(-150,-110,-1,WALL+5,22,14,stand,neon);seg(-95,-55,-1,WALL+5,22,14,stand,neon);seg(-40,0,-1,WALL+5,22,14,stand,neon);
+  seg(-90,35,1,WALL+8,24,12,pitM,null)}
 
 // ---------- car ----------
 function makeCar(col,ghost){const g=new THREE.Group(),mat=c=>ghost?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.32,depthWrite:false}):new THREE.MeshLambertMaterial({color:c});
