@@ -223,7 +223,7 @@ function renderOpts(el){el.innerHTML=OPTS.map(o=>'<div class="opt"><div class="l
 function bindOpts(el){el.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,raw=b.dataset.v;SET[k]=raw==='true'?true:raw==='false'?false:raw;saveSet();renderOpts(el);applySet()});
   el.addEventListener('input',e=>{if(e.target.type==='range'){SET.sens=+e.target.value;e.target.previousElementSibling.querySelector('span').textContent=SET.sens+'°';saveSet()}})}
 renderOpts($('opts'));bindOpts($('opts'));bindOpts($('opts2'));
-function applySet(){document.body.classList.toggle('touchsteer',SET.steer==='touch'||(SET.steer==='tilt'&&tilt.blocked));if(audio.g)audio.g.gain.value=SET.sound?.18:0}
+function applySet(){document.body.classList.toggle('touchsteer',SET.steer==='touch'||(SET.steer==='tilt'&&tilt.blocked));if(SET.sound&&state==='play')startAudio()}
 
 // ---------- tilt steering ----------
 const tilt={on:false,blocked:false,raw:0,center:0,got:false,val:0,src:'',why:''};
@@ -253,7 +253,17 @@ function tiltBlocked(){tilt.blocked=true;tilt.on=false;removeEventListener('devi
   banner('Tilt blocked','Open Pause to see why');applySet()}
 // ---------- audio ----------
 const audio={};
-function startAudio(){try{if(audio.ac)return;const ac=new(window.AudioContext||window.webkitAudioContext)();const o1=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=1400;o1.connect(f);o2.connect(f);f.connect(g);g.connect(ac.destination);g.gain.value=SET.sound?.18:0;o1.start();o2.start();Object.assign(audio,{ac,o1,o2,f,g})}catch(e){}}
+function startAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{if(!audio.ac){const ac=new(window.AudioContext||window.webkitAudioContext)();
+      const comp=ac.createDynamicsCompressor(),g=ac.createGain(),f=ac.createBiquadFilter(),mix=ac.createGain();
+      const o1=ac.createOscillator(),o2=ac.createOscillator(),o3=ac.createOscillator();o1.type='sawtooth';o2.type='square';o3.type='sawtooth';o3.detune.value=14;
+      const g2=ac.createGain();g2.gain.value=.35;const g3=ac.createGain();g3.gain.value=.5;
+      o1.connect(mix);o2.connect(g2);g2.connect(mix);o3.connect(g3);g3.connect(mix);mix.connect(f);f.type='lowpass';f.Q.value=2;f.frequency.value=3000;f.connect(g);g.gain.value=0;g.connect(comp);comp.connect(ac.destination);
+      o1.start();o2.start();o3.start();Object.assign(audio,{ac,o1,o2,o3,f,g})}
+    const ac=audio.ac;if(ac.state!=='running')ac.resume();
+    const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}}
+for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(state==='play'&&SET.sound&&(!audio.ac||audio.ac.state!=='running'))startAudio()},{capture:true,passive:true});
 
 // ---------- state ----------
 const car={x:0,z:0,h:0,v:0,idx:0,lat:0,steer:0,slide:0,gear:1,rpm:0};
@@ -337,7 +347,7 @@ function sync(dt,time){
   if(shake>0)shake=Math.max(0,shake-dt*2.5);
   if(Math.floor(time*12)!==Math.floor((time-dt)*12))paintSphere(time);
   const sp=car.v*3.6,gears=[0,80,125,165,205,245,285,320,999];let g=1;while(g<8&&sp>gears[g])g++;car.gear=g;const lo=gears[g-1],hi=Math.min(gears[g],350);car.rpm=clamp(.35+.65*(sp-lo)/(hi-lo||1),.3,1)*(g===1?Math.max(.35,sp/80):1);
-  if(audio.o1){const f=70+car.rpm*260+thrK*20;audio.o1.frequency.setTargetAtTime(f,audio.ac.currentTime,.03);audio.o2.frequency.setTargetAtTime(f/2,audio.ac.currentTime,.03);audio.f.frequency.setTargetAtTime(600+thrK*1800,audio.ac.currentTime,.05);audio.g.gain.setTargetAtTime(SET.sound&&state==='play'?.06+thrK*.12:0,audio.ac.currentTime,.05)}
+  if(audio.o1){const t=audio.ac.currentTime,f=150+car.rpm*760+thrK*25;audio.o1.frequency.setTargetAtTime(f,t,.025);audio.o2.frequency.setTargetAtTime(f/2,t,.025);audio.o3.frequency.setTargetAtTime(f*1.5,t,.025);audio.f.frequency.setTargetAtTime(1800+thrK*4200+car.rpm*1500,t,.05);audio.g.gain.setTargetAtTime(SET.sound&&state==='play'?.16+thrK*.22:0,t,.05)}
 }
 
 // ---------- HUD ----------
