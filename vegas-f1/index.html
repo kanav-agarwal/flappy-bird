@@ -312,7 +312,7 @@ function arrangeField(){if(!SET.ai||!ai.length){raceState='free';placeAt(START_I
     const me=SET.slot==='pole'?0:SET.slot==='back'?slots-1:Math.floor(Math.random()*slots);let k2=0;for(let k=0;k<slots;k++){if(k===me)continue;const c=ai[k2++],[i,l]=at(k);putCar(c,i,l,0)}const [pi,pl]=at(me);placeAt(pi);putCar(car,pi,pl,0);
     initRace(car,SET.tyre||'M');ai.forEach((c,k)=>{initRace(c,Math.random()<.55?'M':'S');if(SET.laps>=3)c.stopLap=Math.max(1,Math.round(SET.laps*(.35+Math.random()*.25)))});vscT=0;blueT=0;car.myGrid=me+1;raceState='lights';lightsT=0;goAt=5.2+Math.random()*1.2;raceT=0;flagOut=false;RL=SET.laps;$('results').classList.remove('on')}
   else{placeAt(START_I);putCar(car,START_I,0,0);initRace(car,SET.tyre||'M');ai.forEach(c=>initRace(c,'M'));vscT=0;const n=ai.length;ai.forEach((c,k)=>{const i=(START_I+Math.round((k+1)*N/(n+1)))%N;putCar(c,i,(Math.random()-.5)*4,VP[i]*.8)});raceState='free'}}
-function restartRun(){if(state==='pause')resume();if(sig()!==fieldSig)setupField();arrangeField();lapValid=true;sec=[NaN,NaN,NaN];secCols=['','',''];lastSec=-1;secStart=0;camInit=false;if(raceState==='lights')banner('Max Verstappen, grid slot P'+car.myGrid,'Don’t touch the throttle until the lights go out');else banner('Back to the start','Timing starts when you cross the line')}
+function restartRun(){if(state==='pause')resume();if(sig()!==fieldSig)setupField();arrangeField();lapValid=true;sec=[NaN,NaN,NaN];secCols=['','',''];lastSec=-1;secStart=0;camInit=false;if(raceState==='lights')banner('Max Verstappen, grid slot P'+car.myGrid,'Five red lights, then go');else banner('Back to the start','Timing starts when you cross the line')}
 function banner(a,b){B={a,b:b||'',t:2.6}}
 const K={};
 addEventListener('keydown',e=>{K[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'||e.code==='KeyP')state==='play'?pause():state==='pause'&&resume();if(state==='play'&&e.code==='KeyR')resetTrack();if((state==='play'||state==='pause')&&(e.code==='KeyB'||e.code==='Home'))restartRun();if(state==='play'&&e.code==='KeyX'&&!e.repeat)toggleBox();if(state==='play'&&e.code==='KeyT'&&!e.repeat)cycleTyre();if(e.code==='KeyV'){const c=['chase','tcam','cockpit'];SET.cam=c[(c.indexOf(SET.cam)+1)%3];saveSet()}});
@@ -390,7 +390,7 @@ function step(dt){
   if(SET.steer==='tilt'&&tilt.got&&!tilt.blocked){let s=clamp(angDiff((tilt.raw-tilt.center)*Math.PI/180,0)/(SET.sens*Math.PI/180),-1,1);if(SET.invert)s=-s;tilt.val+=(s-tilt.val)*.35;st=Math.sign(tilt.val)*Math.pow(Math.abs(tilt.val),1.25)}
   else if(SET.steer==='touch'||(SET.steer==='tilt'&&tilt.blocked))st=P.wheel;
   if(kbS){car.steer+=clamp(kbS-car.steer,-dt*4,dt*4);st=car.steer}else if(!st){car.steer*=Math.pow(.001,dt);if(SET.steer==='keys')st=car.steer}
-  const v=car.v,vcap=vscT>0?.62:1,ahead=VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car))*vcap;
+  const v=car.v,vcap=vscT>0?.6:1,ahead=VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car))*vcap;
   if(SET.assist==='full'){thr=v<ahead*.985?1:0;brk=v>ahead*1.02?clamp((v-ahead)/6,.3,1):0}
   else if(SET.assist==='brake'&&v>ahead*1.03){brk=Math.max(brk,clamp((v-ahead)/6,.3,1));thr=0}
   if(raceState==='lights'){lightsT+=dt;thrK=rawThr;
@@ -431,8 +431,8 @@ function arriveBox(c){
   const hold=c.pen;c.served+=hold;c.pen=0;c.pitT=hold+2.4+((c.dmg||0)>.05?3:0)+Math.random()*.6;if(hold)note(c,'Serving '+hold+' s penalty before the crew can work')}
 function flags(dt){
   if(vscT>0){vscT-=dt;if(vscT<=4&&vscT+dt>4)banner('VSC ending','Get ready to race');if(vscT<=0)banner('Green flag','Racing resumes');
-    const ref=Math.max(5,.62*VP[car.idx]);if(!car.pit){vscDelta=Math.min(3,vscDelta+(1-car.v/ref)*dt);if(vscDelta<-1){vscDelta=0;if(!vscWarned){vscWarned=true;banner('VSC delta','Too fast · warning, slow down')}else givePen(car,'T',5,'Not respecting the VSC delta')}}
-    for(const o of[...vscAhead]){if(o.out||o.pit||o.v<.5*.62*VP[o.idx]){vscAhead.delete(o);continue}if(!giveBack&&prog(car)>prog(o)+2){giveBack={o,t:8};banner('Give the place back','You passed '+o.code+' under the VSC')}}}
+    const ref=Math.max(5,.6*VP[car.idx]);if(!car.pit){vscDelta=Math.min(3,vscDelta+(1-car.v/ref)*dt);if(vscDelta<-1){vscDelta=0;if(!vscWarned){vscWarned=true;banner('VSC delta','Too fast · warning, slow down')}else givePen(car,'T',5,'Not respecting the VSC delta')}}
+    for(const o of[...vscAhead]){if(o.out||o.pit||o.v<.5*.6*VP[o.idx]){vscAhead.delete(o);continue}if(!giveBack&&prog(car)>prog(o)+2){giveBack={o,t:8};banner('Give the place back','You passed '+o.code+' under the VSC')}}}
   if(giveBack){giveBack.t-=dt;if(prog(car)<prog(giveBack.o)){banner('Place given back','No penalty');giveBack=null}else if(giveBack.t<=0||giveBack.o.out){if(!giveBack.o.out)givePen(car,'T',5,'Overtaking under the VSC');vscAhead.delete(giveBack.o);giveBack=null}}
   let blue=null;for(const o of ai){if(o.out||o.pit)continue;const gap=((car.idx-o.idx+N)%N)*DS;if(gap>0&&gap<Math.max(car.v,15)*1.2&&prog(o)-prog(car)>N*.5){blue=o;break}}
   if(blue&&!car.blue)banner('Blue flag','Let '+blue.code+' through');car.blue=blue;
@@ -503,8 +503,8 @@ function timing(dt){
 }
 function sectorDone(s){const t=lapT-secStart;secStart=lapT;sec[s]=t;lastSec=s;const pb=lapValid&&t<best.sec[s],had=isFinite(best.sec[s]);secCols[s]=pb?'#b26bff':lapValid?'#ffd23f':'#ff8a8a';if(pb){best.sec[s]=t;saveSec();if(had&&s<2)banner('Fastest sector '+(s+1),t.toFixed(3)+' s')}}
 function finishLap(){const t=lapT;lastLap=t;laps.push({t,valid:lapValid});
-  if(lapValid&&t<best.t){const first=!isFinite(best.t);best.t=t;best.split=split;best.ghost=frames;saveBest();banner(first?'First timed lap':'Personal best',fmt(t))}
-  else banner(lapValid?'Lap':'Lap (not counted)',fmt(t)+(isFinite(best.t)&&lapValid?'  +'+(t-best.t).toFixed(3):''))}
+  if(lapValid&&t<best.t){const first=!isFinite(best.t);best.t=t;best.split=split;best.ghost=frames;saveBest();const racing=isRace()&&raceState!=='free';if(!racing)banner(first?'First timed lap':'Personal best',fmt(t));else if(!first)banner('Personal best lap',fmt(t))}
+  else if(!(isRace()&&raceState!=='free'))banner(lapValid?'Lap':'Lap (not counted)',fmt(t)+(isFinite(best.t)&&lapValid?'  +'+(t-best.t).toFixed(3):''))}
 
 // ---------- camera & sync ----------
 const camPos=new THREE.Vector3(),look=new THREE.Vector3();let camInit=false;
