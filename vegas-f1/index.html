@@ -221,14 +221,26 @@ const occ=new Set(),cell=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12);
 for(let i=0;i<N;i++)for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)occ.add(cell(PX[i]+dx*12,PZ[i]+dz*12));
 let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;for(let i=0;i<N;i++){minX=Math.min(minX,PX[i]);maxX=Math.max(maxX,PX[i]);minZ=Math.min(minZ,PZ[i]);maxZ=Math.max(maxZ,PZ[i])}
 const SPH={x:1092*SC,z:-1640*SC,r:52};
-{const win=cnv(64,128,(g)=>{g.fillStyle='#000';g.fillRect(0,0,64,128);for(let y=0;y<16;y++)for(let x=0;x<8;x++){const r=rnd();g.fillStyle=r<.5?'#ffd99a':r<.62?'#9fd8ff':'#111';g.fillRect(x*8+1,y*8+2,5,5)}});win.wrapS=win.wrapT=THREE.RepeatWrapping;win.repeat.set(3,6);
-  const list=[];let tries=0;while(list.length<300&&tries<20000){tries++;const strip=rnd()<.45;const x=strip?(-140+rnd()*280)*SC:minX-300+rnd()*(maxX-minX+600),z=minZ-300+rnd()*(maxZ-minZ+600),w=24+rnd()*50,d=24+rnd()*50;
+{// city blocks in three styles: glass towers on the Strip, hotels with punched windows, low-rise and parking decks
+  const glass=cnv(256,1024,(g,w,h)=>{g.fillStyle='#0b1220';g.fillRect(0,0,w,h);for(let y=0;y<48;y++)for(let x=0;x<10;x++){const v=12+rnd()*22|0;g.fillStyle='rgb('+v+','+(v+8)+','+(v+22)+')';g.fillRect(x*25.6+1.5,y*21.3+1.5,22.6,18.3)}g.fillStyle='#38404e';for(let x=0;x<=10;x++)g.fillRect(x*25.6-1,0,2.5,h);for(let y=0;y<=48;y++)g.fillRect(0,y*21.3-1,w,3)});
+  const glassE=cnv(256,1024,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let y=0;y<48;y++){const lit=rnd()<.55;for(let x=0;x<10;x++)if(lit?rnd()<.75:rnd()<.12){g.fillStyle=rnd()<.8?'#ffe2a8':'#bfe3ff';g.fillRect(x*25.6+3,y*21.3+4,19,12)}}});
+  const hotel=cnv(256,1024,(g,w,h)=>{g.fillStyle='#bdb3a2';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const c=150+rnd()*60|0;g.fillStyle='rgba('+c+','+(c-6)+','+(c-16)+',.4)';g.fillRect(rnd()*w,rnd()*h,2,2)}for(let y=0;y<40;y++)for(let x=0;x<8;x++){g.fillStyle='#22262e';g.fillRect(x*32+8,y*25.6+6,16,14)}g.fillStyle='rgba(0,0,0,.12)';for(let y=0;y<40;y++)g.fillRect(0,y*25.6+22,w,3)});
+  const hotelE=cnv(256,1024,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let y=0;y<40;y++)for(let x=0;x<8;x++)if(rnd()<.45){g.fillStyle=rnd()<.85?'#ffd08a':'#9fd8ff';g.fillRect(x*32+9,y*25.6+7,14,12)}});
+  const deck=cnv(256,256,(g,w,h)=>{g.fillStyle='#8c8f96';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const c=110+rnd()*50|0;g.fillStyle='rgba('+c+','+c+','+c+',.35)';g.fillRect(rnd()*w,rnd()*h,2,2)}for(let y=0;y<6;y++){g.fillStyle='#16181c';g.fillRect(0,y*42.6+14,w,18)}for(let x=0;x<8;x++){g.fillStyle='#7a7d84';g.fillRect(x*32,0,5,h)}});
+  const deckE=cnv(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let y=0;y<6;y++)for(let x=0;x<16;x++)if(rnd()<.35){g.fillStyle='#f6f1d8';g.fillRect(x*16+4,y*42.6+18,6,3)}});
+  for(const t of[glass,glassE,hotel,hotelE,deck,deckE])t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  const styles=[new THREE.MeshStandardMaterial({map:glass,emissive:0xffffff,emissiveMap:glassE,emissiveIntensity:.95,roughness:.12,metalness:.85}),
+    new THREE.MeshStandardMaterial({map:hotel,emissive:0xffffff,emissiveMap:hotelE,emissiveIntensity:.9,roughness:.85,metalness:0}),
+    new THREE.MeshStandardMaterial({map:deck,emissive:0xffffff,emissiveMap:deckE,emissiveIntensity:.8,roughness:.95,metalness:0})];
+  const list=[[],[],[]];let tries=0,total=0;while(total<300&&tries<20000){tries++;const strip=rnd()<.45;const x=strip?(-140+rnd()*280)*SC:minX-300+rnd()*(maxX-minX+600),z=minZ-300+rnd()*(maxZ-minZ+600),w=24+rnd()*50,d=24+rnd()*50;
     let bad=Math.hypot(x-SPH.x,z-SPH.z)<SPH.r+30;for(let a=-1;a<=1&&!bad;a++)for(let b=-1;b<=1&&!bad;b++)if(occ.has(cell(x+a*w/2,z+b*d/2)))bad=true;if(bad)continue;
-    const nearStrip=Math.abs(x)<220*SC;list.push([x,z,w,d,nearStrip?60+rnd()*170:14+rnd()*60])}
-  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xffffff,emissiveMap:win,emissiveIntensity:.9,map:win}),list.length);
-  const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),list.length);
-  const m=new THREE.Matrix4(),c=new THREE.Color(),NEON=['#ff2e88','#b26bff','#2fe3d0','#ffd23f','#ff7a2e','#4d7cff'];
-  list.forEach((b,i)=>{m.makeScale(b[2],b[4],b[3]);m.setPosition(b[0],b[4]/2,b[1]);im.setMatrixAt(i,m);im.setColorAt(i,c.setHSL(.6+rnd()*.15,.25,.18+rnd()*.12));m.makeScale(b[2]+.4,1.2,b[3]+.4);m.setPosition(b[0],b[4]-1,b[1]);crown.setMatrixAt(i,m);crown.setColorAt(i,c.set(NEON[i%NEON.length]))});scene.add(im,crown)}
+    const nearStrip=Math.abs(x)<220*SC,ht=nearStrip?60+rnd()*170:14+rnd()*60,st=ht>90?0:ht>34?(rnd()<.7?1:0):(rnd()<.6?2:1);list[st].push([x,z,w,d,ht,nearStrip]);total++}
+  const m=new THREE.Matrix4(),c=new THREE.Color(),NEON=['#ff2e88','#b26bff','#2fe3d0','#ffd23f','#ff7a2e','#4d7cff'],all=list.flat();
+  list.forEach((L,si)=>{if(!L.length)return;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),styles[si],L.length);
+    L.forEach((b,i)=>{m.makeScale(b[2],b[4],b[3]);m.setPosition(b[0],b[4]/2,b[1]);im.setMatrixAt(i,m);im.setColorAt(i,c.setHSL(si===0?.58+rnd()*.06:.08+rnd()*.05,si===0?.25:.15,si===0?.7+rnd()*.2:.75+rnd()*.2))});scene.add(im)});
+  const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),all.length),pod=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),all.length);
+  all.forEach((b,i)=>{m.makeScale(b[2]+.4,1.2,b[3]+.4);m.setPosition(b[0],b[4]-1,b[1]);crown.setMatrixAt(i,m);crown.setColorAt(i,c.set(NEON[i%NEON.length]));
+    const band=b[5]&&b[4]>40;m.makeScale(band?b[2]+1.2:.01,band?2.2:.01,band?b[3]+1.2:.01);m.setPosition(b[0],7,b[1]);pod.setMatrixAt(i,m);pod.setColorAt(i,c.set(NEON[(i+3)%NEON.length]))});scene.add(crown,pod)}
 let sphereTex,sphereCtx;
 {const c=document.createElement('canvas');c.width=512;c.height=256;sphereCtx=c.getContext('2d');sphereTex=new THREE.CanvasTexture(c);
   const s=new THREE.Mesh(new THREE.SphereGeometry(SPH.r,48,32),new THREE.MeshBasicMaterial({map:sphereTex}));s.position.set(SPH.x,SPH.r*.92,SPH.z);scene.add(s)}
@@ -237,7 +249,9 @@ for(const [x,y,t,c] of[[-30,1500,'CASINO','#ff2e88'],[30,1200,'HOTEL','#2fe3d0']
 // grandstands (left) and pit building (right), built from short pieces that follow the track so nothing cuts across it
 {const seg=(from,to,side,off,dep,ht,mat,cap)=>{for(let k=from;k<to;k+=5){const i=(k+N)%N,j=(k+5+N)%N,rx=-Math.sin(HD[i]),rz=Math.cos(HD[i]),len=Math.hypot(PX[j]-PX[i],PZ[j]-PZ[i])+.6,mx=(PX[i]+PX[j])/2+rx*side*(off+dep/2),mz=(PZ[i]+PZ[j])/2+rz*side*(off+dep/2);
     const m=new THREE.Mesh(new THREE.BoxGeometry(len*(1+(off+dep/2)*Math.abs(KA[i])),ht,dep),mat);m.position.set(mx,ht/2,mz);m.rotation.y=-HD[i];scene.add(m);if(cap){const c=new THREE.Mesh(new THREE.BoxGeometry(len*(1+(off+dep)*Math.abs(KA[i])),.6,dep+1),cap);c.position.set(mx,ht+.3,mz);c.rotation.y=-HD[i];scene.add(c)}}};
-  const stand=new THREE.MeshLambertMaterial({color:0x2b2f45}),neon=new THREE.MeshBasicMaterial({color:0xff2e88}),pitM=new THREE.MeshLambertMaterial({color:0xe9e6f5});
+  const standT=cnv(256,128,(g,w,h)=>{g.fillStyle='#1f2333';g.fillRect(0,0,w,h);for(let y=0;y<16;y++){g.fillStyle=y%2?'#2a3048':'#323a5a';g.fillRect(0,y*8,w,6);for(let x=0;x<64;x++)if(rnd()<.7){const C=['#e8d6c2','#c99a74','#7a4f33','#f4f2ff','#ff2e88','#3d7bff','#ffd23f','#dc0000'];g.fillStyle=C[(rnd()*C.length)|0];g.fillRect(x*4+1,y*8+1,3,4)}}});standT.wrapS=standT.wrapT=THREE.RepeatWrapping;standT.repeat.set(2,1);
+  const pitT=cnv(256,128,(g,w,h)=>{g.fillStyle='#d9d6e2';g.fillRect(0,0,w,h);g.fillStyle='#1b1d26';g.fillRect(0,0,w,26);for(let x=0;x<8;x++){g.fillStyle='#fff6dc';g.fillRect(x*32+3,40,26,80);g.fillStyle=DRIVERS_COL[x%DRIVERS_COL.length];g.fillRect(x*32+3,34,26,6)}g.fillStyle='rgba(120,170,220,.6)';for(let x=0;x<16;x++)g.fillRect(x*16+2,4,12,18)});pitT.wrapS=pitT.wrapT=THREE.RepeatWrapping;
+  const stand=new THREE.MeshStandardMaterial({map:standT,roughness:.9}),neon=new THREE.MeshBasicMaterial({color:0xff2e88}),pitM=new THREE.MeshStandardMaterial({map:pitT,emissive:0x332a18,roughness:.6});
   seg(-150,-110,-1,WALL+5,22,14,stand,neon);seg(-95,-55,-1,WALL+5,22,14,stand,neon);seg(-40,0,-1,WALL+5,22,14,stand,neon);
   seg(-90,35,1,WALL+8,24,12,pitM,null)}
 
