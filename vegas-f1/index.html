@@ -2312,7 +2312,7 @@ const PIT_IN=N-Math.round(330/DS),PIT_BOX=N-Math.round(50/DS),PIT_OUT=Math.round
 const inPitRange=i=>i>=PIT_IN-10||i<=PIT_OUT+10;
 
 // lights stand every 16 samples (32 m) on alternating sides: brighter pools under each, dimmer between
-const POOL=new Float32Array(N);for(let i=0;i<N;i++){const d=i%16,a=Math.exp(-d*d/32)+Math.exp(-(16-d)*(16-d)/32);POOL[i]=.2+1.25*a}
+const POOL=new Float32Array(N);for(let i=0;i<N;i++){const d=i%16,a=Math.exp(-d*d/32)+Math.exp(-(16-d)*(16-d)/32);POOL[i]=.66+.06*a}
 const poolC=i=>{const b=POOL[i];return[b*.98,b*.98,b]};const poolMul=c=>i=>{const b=POOL[i];return[c[0]*b,c[1]*b,c[2]*b]};
 function ribbon(off1,off2,y1,y2,step,mat,vfn,filter){
   const pos=[],uv=[],col=[];for(let i=0;i<N;i+=step){const j=(i+step)%N;if(filter&&!filter(i))continue;
@@ -2352,7 +2352,7 @@ for(const c of corners){if(c.v>60)continue;const side=KA[c.i]>0?-1:1;for(const d
 turnIdx.forEach((i,k)=>{const side=KA[i]>0?-1:1;if(side>0&&inPitRange(i))return;board((i-8+N)%N,side,WALL+1.8,'T'+(k+1),'#ff2e88','#fff',3,1.5,5.2)});
 // floodlights
 {const pts=[];for(let i=0;i<N;i+=16){const s=(i/16)%2?1:-1;if(s>0&&inPitRange(i))continue;pts.push([PX[i]-Math.sin(HD[i])*s*(WALL+1.4),PZ[i]+Math.cos(HD[i])*s*(WALL+1.4),HD[i],s])}
-  const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.15,.2,13,6),new THREE.MeshLambertMaterial({color:0x3a3d4a}),pts.length),head=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,.4,.8),new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,2.5,2.2)}),pts.length);
+  const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.15,.2,13,6),new THREE.MeshLambertMaterial({color:0x3a3d4a}),pts.length),head=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,.4,.8),new THREE.MeshBasicMaterial({color:new THREE.Color(1.25,1.22,1.12)}),pts.length);
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();pts.forEach((p,i)=>{m.makeTranslation(p[0],6.5,p[1]);pole.setMatrixAt(i,m);q.setFromEuler(e.set(0,-p[2],0));m.compose(new THREE.Vector3(p[0]-Math.sin(p[2])*p[3]*-1.2,13,p[1]+Math.cos(p[2])*p[3]*-1.2),q,new THREE.Vector3(1,1,1));head.setMatrixAt(i,m)});scene.add(pole,head)}
 // city
 const occ=new Set(),cell=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12);
@@ -2504,7 +2504,7 @@ const SELS={
  sound:{l:'Engine sound',o:[[true,'On',''],[false,'Off','']]},
  vol:{l:'Engine volume',o:[[25,'25%',''],[50,'50%',''],[75,'75%',''],[100,'100%','']]},
  eng:{l:'Race engineer',o:[[true,'On','Picks your tyres, calls your stops and talks you through the race.'],[false,'Off','You choose tyres and stops yourself.']]},
- voice:{l:'Engineer voice',o:[[true,'Spoken','Radio messages are read out loud.'],[false,'Text only','Radio shows on screen with a beep, no voice.']]},
+ voice:{l:'Engineer voice',o:[[true,'Spoken','Radio messages are read out loud. Flip this row to hear a radio check.'],[false,'Text only','Radio shows on screen with a beep, no voice.']]},
  stewards:{l:'Penalties',o:[[true,'On','Collisions, track limits, flags and the pit lane are policed.'],[false,'Off','No penalties for anyone.']]},
  dmg:{l:'Damage',o:[['off','Off','Contact never hurts the car.'],['light','Light','Half damage.'],['real','Real','Wings break, grip drops, big hits end your race.']]},
  fails:{l:'Failures',o:[[true,'On','Cars can break down, based on real team reliability.'],[false,'Off','No breakdowns.']]},
@@ -2526,7 +2526,8 @@ function rowHTML(k){const d=SELS[k],i=Math.max(0,d.o.findIndex(o=>String(o[0])==
 function renderRows(el,keys,help){el._keys=keys||el._keys;el._help=help||el._help;el.innerHTML=el._keys.filter(k=>!(k==='voice'&&!SET.eng)).map(rowHTML).join('');updSum()}
 function setHelp(el,k){const h=$(el._help);if(!h)return;const d=SELS[k],o=d.o.find(o=>String(o[0])===String(SET[k]));h.textContent=o&&o[2]?d.l+': '+o[2]:''}
 function bindRows(el){el.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const row=b.closest('.srow'),k=row.dataset.k,d=SELS[k].o;let i=d.findIndex(o=>String(o[0])===String(SET[k]));i=(i+(+b.dataset.d)+d.length)%d.length;SET[k]=d[i][0];
-    if(k==='rules')applyRules();else if(RULEK.includes(k))SET.rules='custom';saveSet();renderRows(el);setHelp(el,k);try{applySet()}catch(err){}});
+    if(k==='rules')applyRules();else if(RULEK.includes(k))SET.rules='custom';
+    if((k==='voice'||k==='eng')&&SET.voice&&SET.eng)speak('Radio check. Loud and clear.',true);saveSet();renderRows(el);setHelp(el,k);try{applySet()}catch(err){}});
   el.addEventListener('pointerover',e=>{const r=e.target.closest('.srow');if(r)setHelp(el,r.dataset.k)})}
 function buildTabs(tabEl,rowEl,names){const go=t=>{tabEl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));renderRows(rowEl,TABS[t].k);const h=$(rowEl._help);if(h)h.textContent=''};
   tabEl.innerHTML=names.map(t=>'<button type="button" data-t="'+t+'">'+TABS[t].l+'</button>').join('');tabEl.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)go(b.dataset.t)});go(names[0])}
@@ -2613,13 +2614,15 @@ function restartRun(){if(state==='pause')resume();if(sig()!==fieldSig)setupField
 function banner(a,b){B={a,b:b||'',t:2.6}}
 // ---------- race engineer ----------
 let RADIO=null,radioQ=[],speakUntil=0;
-function kickAudio(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+function kickAudio(){
   try{if(audio.ac&&audio.ac.state!=='running'&&SET.sound&&state==='play'){const p=audio.ac.resume();if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
 function radioBeep(){try{if(!audio.ac||!SET.sound||audio.ac.state!=='running')return;const ac=audio.ac,t=ac.currentTime,v=.05*(SET.vol??80)/80;
   for(const [d,f] of [[0,1150],[.11,1450]]){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.01);g.gain.setValueAtTime(v,t+d+.07);g.gain.linearRampToValueAtTime(0,t+d+.09);o.connect(g);g.connect(ac.destination);o.start(t+d);o.stop(t+d+.12)}}catch(e){}}
-function speak(t){if(!SET.voice||!window.speechSynthesis||state!=='play')return;
-  try{speechSynthesis.cancel();const say=t.replace(/·/g,',').replace(/(\d+)\.(\d+) s\b/g,'$1 point $2 seconds').replace(/(\d+) s\b/g,'$1 seconds').replace(/\bT(\d+)\b/g,'Turn $1').replace(/\bP(\d+)\b/g,'P $1').replace(/\bVSC\b/g,'V S C');
-    const u=new SpeechSynthesisUtterance(say);u.rate=1.12;u.pitch=.9;speakUntil=time+2+say.length*.075;
+let engVoice=null;function pickVoice(){try{const vs=speechSynthesis.getVoices();engVoice=vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function speak(t,force){if(!SET.voice||!window.speechSynthesis||(state!=='play'&&!force))return;
+  try{if(speechSynthesis.paused)speechSynthesis.resume();if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();const say=t.replace(/·/g,',').replace(/(\d+)\.(\d+) s\b/g,'$1 point $2 seconds').replace(/(\d+) s\b/g,'$1 seconds').replace(/\bT(\d+)\b/g,'Turn $1').replace(/\bP(\d+)\b/g,'P $1').replace(/\bVSC\b/g,'V S C');
+    const u=new SpeechSynthesisUtterance(say);u.lang=engVoice?engVoice.lang:'en-GB';if(engVoice)u.voice=engVoice;u.volume=1;u.rate=1.08;u.pitch=.95;speakUntil=time+2+say.length*.075;
     // iPhone pauses web audio while it speaks: wake the engine again during and after the message
     u.onstart=()=>{setTimeout(kickAudio,200);setTimeout(kickAudio,800)};u.onend=u.onerror=()=>{speakUntil=0;kickAudio();setTimeout(kickAudio,250);setTimeout(kickAudio,900)};speechSynthesis.speak(u)}catch(e){}}
 function showRadio(m){RADIO=m;try{rcAll.unshift('Engineer · '+m.t)}catch(e){}radioBeep();setTimeout(()=>speak(m.t),240)}
@@ -2714,7 +2717,7 @@ addEventListener('keydown',e=>{K[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLe
 addEventListener('keyup',e=>{K[e.code]=false});addEventListener('blur',()=>{for(const k in K)K[k]=false});
 const P={gas:0,brk:0,wheel:0};
 function pad(el,key){el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture&&el.setPointerCapture(e.pointerId);el.classList.add('on');P[key]=1});const up=()=>{el.classList.remove('on');P[key]=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
-pad($('gas'),'gas');pad($('boostPad'),'boost');pad($('brk'),'brk');
+pad($('gas'),'gas');pad($('brk'),'brk');{const bp=$('boostPad');bp.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();P.boost=P.boost?0:1;bp.classList.toggle('on',!!P.boost);bp.textContent=P.boost?'Boost on':'Boost'})}
 {const wp=$('wheelpad');let id=null,x0=0,y0=0;wp.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;x0=e.clientX;y0=e.clientY;wp.setPointerCapture&&wp.setPointerCapture(id);wp.classList.add('on')});wp.addEventListener('pointermove',e=>{if(e.pointerId===id){const dx=e.clientX-x0,dy=e.clientY-y0,lx=stageRot===90?dy:stageRot===270?-dy:stageRot===180?-dx:dx;P.wheel=clamp(lx/(Math.min(W*.18,140)),-1,1)}});const up=()=>{id=null;P.wheel=0;wp.classList.remove('on')};wp.addEventListener('pointerup',up);wp.addEventListener('pointercancel',up)}
 function resetTrack(){const i=car.idx;car.x=PX[i];car.z=PZ[i];car.h=HD[i];car.v=0;lapValid=false;banner('Back on track','This lap won’t count')}
 function pv(id){document.querySelectorAll('#pause .pview').forEach(v=>v.classList.toggle('on',v.id===id))}
@@ -2738,11 +2741,11 @@ $('calib').onclick=()=>{tilt.center=tilt.raw;resume();banner('Tilt centred','Str
 $('pSettings').onclick=()=>pv('p-set');$('pBack').onclick=()=>pv('p-main');
 $('quit').onclick=()=>{if(!quitArm){quitArm=true;$('quit').classList.add('arm');$('quit').querySelector('b').textContent=isRace()&&raceState==='race'?'Tap again: race progress will be lost':'Tap again to quit';return}backToMenu()};
 $('resMenu').onclick=()=>backToMenu();
-function backToMenu(){for(const id of['pause','results','susp'])$(id).classList.remove('on');try{speechSynthesis.cancel()}catch(e){}RADIO=null;radioQ=[];state='start';started=false;raceState='free';try{resetRules()}catch(e){}
+function backToMenu(){for(const id of['pause','results','susp'])$(id).classList.remove('on');try{speechSynthesis.cancel();speechSynthesis.resume()}catch(e){}RADIO=null;radioQ=[];state='start';P.boost=0;$('boostPad').classList.remove('on');$('boostPad').textContent='Boost';started=false;raceState='free';try{resetRules()}catch(e){}
   document.body.classList.remove('playing','racing');baseAng=null;try{placeAt(START_I);putCar(car,START_I,0,0);car.v=0}catch(e){}fitStage();if(audio.ac)audio.ac.resume();menuGo('home');$('start').classList.add('on');drawMenu();updSum()}$('reset').onclick=()=>{resume();resetTrack()};
 let started=false;
 function startGame(e,mode){if(e&&e.cancelable)e.preventDefault();if(started)return;started=true;if(mode==='race'){SET.ai=true;SET.start='grid';SET.aiN=SET.gridN}else if(mode==='practice'){SET.start='spread';SET.ai=SET.traffic!=='off';SET.aiN=SET.traffic==='busy'?15:7}saveSet();camera.clearViewOffset();baseAng=orientAngle();
-  try{if(SET.voice&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(err){}$('start').classList.remove('on');document.body.classList.add('playing');state='play';
+  try{if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.resume();if(SET.voice&&SET.eng){pickVoice();const u=new SpeechSynthesisUtterance('Radio check.');u.lang=engVoice?engVoice.lang:'en-GB';if(engVoice)u.voice=engVoice;u.volume=1;u.rate=1.08;speechSynthesis.speak(u)}}}catch(err){}$('start').classList.remove('on');document.body.classList.add('playing');state='play';
   try{if(SET.steer==='tilt')enableTilt()}catch(err){tiltBlocked()}
   try{startAudio()}catch(err){}
   try{setupField();if(SET.ai)restartRun()}catch(err){}
@@ -2815,8 +2818,9 @@ function step(dt){
   if(kbS){car.steer+=clamp(kbS-car.steer,-dt*4,dt*4);st=car.steer}else if(!st){car.steer*=Math.pow(.001,dt);if(SET.steer==='keys')st=car.steer}
   const v=car.v;let ahead=vscT>0?vscRef((car.idx+Math.round((v*.35+4)/DS))%N):VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car));if(vscT>0){const f=vscFollow(car);ahead=Math.max(4,Math.min(ahead,f.cap));car.vscHold=f.who&&f.cap<vscRef(car.idx)*.97?f.who:null}else car.vscHold=null;
   {const sc=scCap(car);if(sc!=null){ahead=Math.min(ahead,sc);car.vscHold=car.scWho||null}if(redMode)ahead=Math.min(ahead,.45*VP[car.idx]);if(raceState==='form')ahead=Math.min(ahead,formCap(car)*1.15);const yy=raceState==='race'&&!car.pit&&yAt(car.idx);if(yy&&yy.dbl)ahead=Math.min(ahead,.85*VP[car.idx])}
+  const aheadC=VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car));
   if(SET.assist==='full'){thr=v<ahead*.985?1:0;brk=v>ahead*1.02?clamp((v-ahead)/6,.3,1):0}
-  else if(SET.assist==='brake'&&v>ahead*1.03){brk=Math.max(brk,clamp((v-ahead)/6,.3,1));thr=0}
+  else if(SET.assist==='brake'&&v>(vscT>0?aheadC:ahead)*1.03){ahead=vscT>0?aheadC:ahead;brk=Math.max(brk,clamp((v-ahead)/6,.3,1));thr=0}
   if(raceState==='lights'){lightsT+=dt;thrK=rawThr;
     if(lightsT>=goAt){raceState='race';if(!redRestart)raceT=0;redRestart=false;banner('Lights out!',RL+' lap'+(RL>1?'s':'')+' · '+TY[car.tyre].n+' tyres'+(RL>=3?' · one stop needed':''))}
     car.v=0;brakeK=0;car.stShow=st;for(const c of ai)c.v=0;return}
@@ -3033,8 +3037,8 @@ function finishLap(){const t=lapT;lastLap=t;laps.push({t,valid:lapValid});
 let composer=null,bloomP=null,fxaaP=null,gfxQ='';
 function gfxPR(){return SET.gfx==='perf'?1:SET.gfx==='bal'?Math.min(1.5,devicePixelRatio||1):Math.min(2,devicePixelRatio||1)}
 function applyGfx(){const q=SET.gfx||'bal';R3.setPixelRatio(gfxPR());R3.setSize(W,H,false);
-  if(q==='perf'||!THREE.EffectComposer){composer=null}else{try{if(!composer){composer=new THREE.EffectComposer(R3);composer.addPass(new THREE.RenderPass(scene,camera));bloomP=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),.7,.45,.78);composer.addPass(bloomP);fxaaP=new THREE.ShaderPass(THREE.FXAAShader);composer.addPass(fxaaP)}
-    bloomP.strength=q==='ultra'?.85:.6;bloomP.radius=q==='ultra'?.5:.35;composer.setPixelRatio(q==='ultra'?gfxPR():1);composer.setSize(W,H);fxaaP.enabled=q==='ultra';const pr=q==='ultra'?gfxPR():1;fxaaP.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}catch(e){console.warn('gfx fail',e&&e.message);composer=null}}
+  if(q==='perf'||!THREE.EffectComposer){composer=null}else{try{if(!composer){composer=new THREE.EffectComposer(R3);composer.addPass(new THREE.RenderPass(scene,camera));bloomP=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),.5,.4,.86);composer.addPass(bloomP);fxaaP=new THREE.ShaderPass(THREE.FXAAShader);composer.addPass(fxaaP)}
+    bloomP.strength=q==='ultra'?.5:.38;bloomP.radius=q==='ultra'?.5:.35;composer.setPixelRatio(q==='ultra'?gfxPR():1);composer.setSize(W,H);fxaaP.enabled=q==='ultra';const pr=q==='ultra'?gfxPR():1;fxaaP.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}catch(e){console.warn('gfx fail',e&&e.message);composer=null}}
 
   gfxQ=q}
 // sparks from the titanium skid blocks, the Vegas trademark
