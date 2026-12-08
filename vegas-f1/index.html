@@ -2891,8 +2891,8 @@ function planText(p){if(!p.stops.length)return CN[p.a]+' to the flag, no stop';i
 // live decision, counted from the end of the lap you are on
 function engDecide(o){o=o||{};const L=Math.max(0,RL-car.lap-1),f=car.engF||1.15,w=car.wear||0,d=o.d??(car.dmg||0),cur=car.tyre,need=rule2()&&car.used.size<2,pl=o.pl??((vscT>4||scMode==='out')?PITLOSS_VSC:PITLOSS);
   const after=(t,n)=>{let c=stint(t,n,0,f);if(n>=8)for(const y of 'SMH')for(let j=3;j<n-2;j++)c=Math.min(c,stint(t,j,0,f)+PITLOSS+stint(y,n-j,0,f));return c};
-  const opts=[];if(!need)opts.push({k:-1,c:stint(cur,L,w,f)+lossD(d)*L});
-  for(const X of 'SMH'){if(need&&X===cur)continue;opts.push({k:0,X,c:pl+after(X,L)});for(let j=1;j<L;j++)opts.push({k:j,X,c:stint(cur,j,w,f)+lossD(d)*j+PITLOSS+after(X,L-j)})}
+  const opts=[];if(!need)opts.push({k:-1,c:stint(cur,L,w,f)+(o.d===0?0:dmgLoss(car))*L});
+  for(const X of 'SMH'){if(need&&X===cur)continue;opts.push({k:0,X,c:pl+after(X,L)});for(let j=1;j<L;j++)opts.push({k:j,X,c:stint(cur,j,w,f)+(o.d===0?0:dmgLoss(car))*j+PITLOSS+after(X,L-j)})}
   opts.sort((a,b)=>a.c-b.c);const now=opts.find(x=>x.k===0),later=opts.find(x=>x.k!==0);return{best:opts[0],now,later,L,need,pl}}
 const boxNowWins=r=>!!r.now&&r.best.k===0;
 // a stop brought forward only because of damage must save real time (1.5 s), so a scratched wing never costs you a stop
@@ -2917,11 +2917,11 @@ function engineer(dt){if(!car.engOn||!SET.eng||!isRace())return;const said=car.e
   if(car.meat&&!car.box&&!car.pit){car.box=true;car.engArmed=true;radio('Box, box. Black and orange flag, we have to fix the car this lap.',2)}
   {const ya=yAt((car.idx+Math.round(450/DS))%N);if(ya&&ya.dbl){car.engY=car.engY||new WeakSet();if(!car.engY.has(ya)){car.engY.add(ya);radio('Double yellows at '+turnName(ya.i)+'. Slow right down, no overtaking.',1)}}}
   if(vscT>0&&!car.engVsc){car.engVsc=true;radio('VSC, VSC. Slow down and keep the delta positive. No overtaking.',2);car.engEval=-99}if(vscT<=0&&car.engVsc){car.engVsc=false;if(vscT===0)radio('VSC ending. Get ready to push.',1)}
-  if((car.dmg||0)-car.engDmg>.04){car.engDmg=car.dmg;const loss=lossD(car.dmg),r=engDecide(),nr=engDecide({d:0}),s=loss.toFixed(1)+' s a lap';
-    let t;if(engShouldBox(r,nr)&&!boxNowWins(nr))t='Front wing damage, costing about '+s+'. We’ll box this lap for a new nose.';
-    else if(r.best.k>0||(r.best.k===0&&!boxNowWins(nr)&&r.later&&r.later.k>0)){const kk=r.best.k>0?r.best.k:r.later.k;t='Some wing damage, about '+s+'. Not worth an extra stop. We’ll change the nose at your stop in '+kk+' lap'+(kk>1?'s':'')+'.'}
-    else if(boxNowWins(nr))t='Front wing damage, about '+s+'. We were boxing anyway, new nose this lap.';
-    else t='Small wing damage, about '+s+'. Not worth a '+PITLOSS+' s stop with '+left+' laps left. Stay out.';
+  if((car.dmg||0)-car.engDmg>.04||dmgLoss(car)-(car.engDL||0)>.3){car.engDmg=car.dmg;car.engDL=dmgLoss(car);const loss=dmgLoss(car),r=engDecide(),nr=engDecide({d:0}),s=loss.toFixed(1)+' s a lap';
+    let t;if(engShouldBox(r,nr)&&!boxNowWins(nr))t='Damage: '+dmgDesc(car)+'. It’s costing about '+s+'. We’ll box this lap to fix it.';
+    else if(r.best.k>0||(r.best.k===0&&!boxNowWins(nr)&&r.later&&r.later.k>0)){const kk=r.best.k>0?r.best.k:r.later.k;t='Damage: '+dmgDesc(car)+'. About '+s+'. Not worth an extra stop, we’ll fix it at your stop in '+kk+' lap'+(kk>1?'s':'')+'.'}
+    else if(boxNowWins(nr))t='Damage: '+dmgDesc(car)+'. About '+s+'. We were boxing anyway, we’ll fix it this lap.';
+    else t='Damage: '+dmgDesc(car)+'. Only about '+s+'. Not worth a '+PITLOSS+' s stop with '+left+' laps left. Stay out.';
     if(car.dmg>.6)t+=' Careful, another hit could finish the car.';radio(t,2);car.engEval=-99}
   if((car.pen||0)>car.engPen){radio('We have a '+car.pen+' second penalty. '+(engDecide().best.k>=0?'We’ll serve it at the stop.':'It’ll be added to your race time.'),2)}car.engPen=car.pen||0;
   if(car.pdt&&!car.sg)once('pdt'+car.pdt.by,(car.pdt.k==='SG'?'Stop-and-go':'Drive-through')+' penalty. Take it by the end of lap '+car.pdt.by+'. Box after Turn 16.',2);
@@ -2941,7 +2941,7 @@ function engineer(dt){if(!car.engOn||!SET.eng||!isRace())return;const said=car.e
   if(!car.engTyreOverride&&!car.box){const r=engDecide();if(r.best.X)car.next=r.best.X;else if(r.need)car.next=r.now?r.now.X:car.next}
   if(car.engEval!==car.lap&&(frac>.3||neutral())&&car.idx<PIT_IN-20&&!redMode&&!car.box&&car.engSkip!==car.lap){car.engEval=car.lap;const r=engDecide();let why=null;const nd=engDecide({d:0});
     if(engShouldBox(r,nd)){const nv=engDecide({pl:PITLOSS});
-      why=r.need&&r.L===0?'Last chance for your second compound, or we’re disqualified.':((vscT>4||scMode==='out')&&!boxNowWins(nv))?'Cheap stop under the '+(scMode?'Safety Car':'VSC')+'.':((car.dmg||0)>.04&&!boxNowWins(nd))?'New nose, the damage is costing '+lossD(car.dmg).toFixed(1)+' s a lap.':(car.wear||0)>.68?'Those tyres are finished.':'This is the optimum lap.'}
+      why=r.need&&r.L===0?'Last chance for your second compound, or we’re disqualified.':((vscT>4||scMode==='out')&&!boxNowWins(nv))?'Cheap stop under the '+(scMode?'Safety Car':'VSC')+'.':((car.dmg||0)>.04&&!boxNowWins(nd))?'New nose, the damage is costing '+dmgLoss(car).toFixed(1)+' s a lap.':(car.wear||0)>.68?'Those tyres are finished.':'This is the optimum lap.'}
     else if(r.best.k>=1&&r.best.k<=2&&g.ah&&g.ad<1.6&&(g.ah.stops||0)<=car.stops&&r.now&&r.now.c-r.best.c<1.5&&r.L>2)why='Undercut on '+g.ah.code+'. New tyres are worth more than the gap.';
     if(why){const X=car.engTyreOverride?car.next:(r.now?r.now.X:car.next);car.next=X;car.box=true;car.engArmed=true;radio('Box, box. Box this lap for '+CN[X]+'. '+why+(car.pen?' We’ll serve the '+car.pen+' second penalty.':''),2)}
     else if(r.best.k===1)radio('Box next lap for '+CN[r.best.X]+'. Push now, use what’s left of the tyres.',1)
@@ -3014,17 +3014,31 @@ let rcLog=[],vscDelta=0,vscAhead=new Set(),giveBack=null,flagShown=false,vscT=0,
 const prog=c=>c.lap*N+c.idx;
 const tempF=c=>{const t=TY[c.tyre]||TY.M,T=c.temp??90;return Math.max(.72,1-.0055*Math.max(0,t.lo-T)-.004*Math.max(0,T-t.hi))};
 const gripOf=c=>{const t=TY[c.tyre]||TY.M,w=c.wear||0;return (c.T?c.T.aero:1)*t.g*tempF(c)*(1-.16*w-Math.max(0,w-.75)*1.6)*(1-.12*(c.dmg||0))*(c.punct?.7:1)};
+// ---------- how damage changes the way a car drives (player and AI share this) ----------
+// front wing / nose: less front downforce -> understeer and longer braking; rear wing: less rear grip -> snap oversteer, wheelspin,
+// nervous braking, but less drag on the straights; puncture or bent suspension: the car pulls to one side; power unit damage: less shove
+function dmgFx(c){const b=c.broken||{},bt=c.bent||{},s=k=>b[k]?1:bt[k]?.4:0;const fwP=s('FWP'),fwN=s('FWN'),fw=fwP+fwN,nose=b.NOSE?1:0,rw=s('RW');
+  const front=1-.11*fw-.08*nose,rear=1-.32*rw,aero=1-.12*fw-.1*nose-.4*rw,drag=1-.025*fw-.1*rw;
+  const pull=(fwP-fwN)*.03+(c.punct?(c.punct[2]==='P'?1:-1)*.09:0)+(c.susp||0)*.05;
+  return{front,rear,aero,drag,pull,pwr:1-(c.pwrLoss||0),bal:front/((front+rear)/2),rbal:rear/((front+rear)/2)}}
+const aLatD=(v,a)=>9.81*(1.9+.00034*v*v*a),aBrkD=(v,a)=>9.81*(2.2+.00035*v*v*a);
+// how much slower the damaged car can take corners (used by the AI and the driving assists)
+function dmgSpeed(c){if(!c.broken&&!c.bent&&!c.punct&&!c.susp)return 1;const D=dmgFx(c);return Math.sqrt(Math.min(D.front,D.rear)*(.55+.45*D.aero))*(c.punct?.8:1)*(c.susp?.97:1)}
+// estimated lap time lost to the damage, for the engineer and the stewards' advice
+function dmgLoss(c){const b=c.broken||{},bt=c.bent||{};let t=.9*(c.dmg||0);t+=(b.FWP?.6:bt.FWP?.25:0)+(b.FWN?.6:bt.FWN?.25:0)+(b.NOSE?.4:0)+(b.RW?2.6:bt.RW?.9:0)+(c.punct?9:0)+(c.susp?.5:0)+(c.pwrLoss||0)*14;return t}
 const posOf=c=>{let p=1;for(const o of[car,...ai])if(o!==c&&!o.out&&prog(o)>prog(c))p++;return p};
 function phys(c,thr,brk,st,dt,boost){
-  const v=c.v,spin=Math.abs(c.yaw)>1.1,g=gripOf(c),sm=!c.pit&&!neutral()&&raceState!=='form'&&inZone(c.idx);c.sm=sm;
+  const D=dmgFx(c);st=clamp(st+D.pull*Math.min(1,c.v/30)*(c.pit?0:1),-1,1);const v=c.v,spin=Math.abs(c.yaw)>1.1,g=gripOf(c),sm=!c.pit&&!neutral()&&raceState!=='form'&&inZone(c.idx);c.sm=sm;
   let extra=0;if(boost&&c.bat>0&&thr>.5&&!neutral()&&!c.pit){extra=c.ovt?3.4:2.3;c.bat=Math.max(0,c.bat-(c.ovt?.1:.13)*dt);c.boosting=true}else c.boosting=false;
   if(raceState==='race'||raceState==='done')c.bat=Math.min(1,c.bat+(brk*.16+(thr<.1?.02:0))*dt);
   const TT=c.T||TEAMS.RBR;if(c.cut>0)c.cut-=dt;else if(TT.flaws&&TT.flaws.includes('gearbox')&&thr>.5&&c.v>15&&Math.random()<dt*.05)c.cut=.35;
-  const fade=c.bt>1000?Math.max(.7,1-(c.bt-1000)*.0015):1,pow=(c.cut>0||c.failing>0?0:(Math.min(13,937/Math.max(v,5))+extra)*TT.pw*TT.wt),trac=9.81*1.45*g+(v>45?99:0);c.spin=thr>.5&&pow>trac&&!c.pit;
-  let a=thr*(spin?.25:1)*Math.min(pow,trac)-.00109*(sm?.82:1)*TT.drag*v*v*(c.punct?2.6:1)-.15-brk*aBrkF(v)*g*fade;c.bt=(c.bt??300)+(brk*aBrkF(v)*v*.032-1.5*TT.cool*((c.bt??300)-120)*(.25+v/110)*.01)*dt;if(Math.abs(c.lat)>HW&&!c.pit)a-=1.5;
+  const fade=c.bt>1000?Math.max(.7,1-(c.bt-1000)*.0015):1,pow=(c.cut>0||c.failing>0?0:(Math.min(13,937/Math.max(v,5))+extra)*TT.pw*TT.wt*D.pwr),trac=9.81*1.45*g*(.7+.3*D.rear)+(v>45+30*(1-D.rear)?99:0);c.spin=thr>.5&&pow>trac&&!c.pit;
+  let a=thr*(spin?.25:1)*Math.min(pow,trac)-.00109*(sm?.82:1)*TT.drag*D.drag*v*v*(c.punct?2.6:1)-.15-brk*aBrkD(v,D.aero)*g*fade*(.85+.15*Math.min(1,D.bal));c.bt=(c.bt??300)+(brk*aBrkF(v)*v*.032-1.5*TT.cool*((c.bt??300)-120)*(.25+v/110)*.01)*dt;if(Math.abs(c.lat)>HW&&!c.pit)a-=1.5;
   c.v=Math.max(0,v+a*dt);
-  const aLat=aLatF(c.v)*g*(1-.3*brk),vv=Math.max(c.v*c.v,1),kG=aLat/vv,kCmd=st*Math.min(.12,kG*1.15);let k=kCmd;c.slide=0;
+  const aLat=aLatD(c.v,D.aero)*g*(1-.3*brk),vv=Math.max(c.v*c.v,1),kG=aLat/vv,kCmd=st*Math.min(.12,kG*1.15*Math.min(1,D.bal));let k=kCmd;c.slide=0;
   if(Math.abs(kCmd)*vv>aLat){c.slide=clamp((Math.abs(kCmd)*vv-aLat)/aLat,0,1);k=Math.sign(kCmd)*kG;c.v=Math.max(0,c.v-c.slide*9*dt)}
+  if(D.rbal<.999&&c.v>14&&!c.pit){const lat=Math.abs(k)*vv/aLat,lim=D.rbal*.9;if(lat>lim){const ex=Math.min(1,lat-lim);c.yaw+=Math.sign(k)*ex*3.4*dt*Math.min(1,c.v/35);c.slide=Math.max(c.slide,ex*.8)}
+    if(brk>.5&&c.v>40)c.yaw+=(Math.random()-.5)*(1-D.rbal)*5*dt}
   if(spin){k*=.3;c.v=Math.max(0,c.v-6*dt)}
   {const t=TY[c.tyre]||TY.M,lg=Math.min(4.5,Math.abs(k)*c.v*c.v/9.81),tgt=60+(SET.trackT==='warm'?10:0)+t.heat+14*lg+26*(brk>.2?1:0)+40*c.slide+(c.spin?25:0)-(c.pit?25:0);c.temp=(c.temp??BLANKET)+(tgt-(c.temp??BLANKET))*Math.min(1,.1*dt);
    if(raceState==='race'||raceState==='done')c.wear=Math.min(1,(c.wear||0)+(SET.wearX==='off'?0:SET.wearX==='high'?1.8:1)*t.w*c.v*dt/LEN*(1+c.slide*2+(c.spin?1:0))*(1+.04*Math.max(0,c.temp-t.hi)))}
@@ -3056,9 +3070,9 @@ function step(dt){
   if(SET.steer==='tilt'&&tilt.got&&!tilt.blocked){let s=clamp(angDiff((tilt.raw-tilt.center)*Math.PI/180,0)/(SET.sens*Math.PI/180),-1,1);if(SET.invert)s=-s;tilt.val+=(s-tilt.val)*.35;st=Math.sign(tilt.val)*Math.pow(Math.abs(tilt.val),1.25)}
   else if(SET.steer==='touch'||(SET.steer==='tilt'&&tilt.blocked))st=P.wheel;
   if(kbS){car.steer+=clamp(kbS-car.steer,-dt*4,dt*4);st=car.steer}else if(!st){car.steer*=Math.pow(.001,dt);if(SET.steer==='keys')st=car.steer}
-  const v=car.v;let ahead=vscT>0?vscRef((car.idx+Math.round((v*.35+4)/DS))%N):VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car));if(vscT>0){const f=vscFollow(car);ahead=Math.max(4,Math.min(ahead,f.cap));car.vscHold=f.who&&f.cap<vscRef(car.idx)*.97?f.who:null}else car.vscHold=null;
+  const v=car.v;let ahead=vscT>0?vscRef((car.idx+Math.round((v*.35+4)/DS))%N):VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car))*dmgSpeed(car);if(vscT>0){const f=vscFollow(car);ahead=Math.max(4,Math.min(ahead,f.cap));car.vscHold=f.who&&f.cap<vscRef(car.idx)*.97?f.who:null}else car.vscHold=null;
   {const sc=scCap(car);if(sc!=null){ahead=Math.min(ahead,sc);car.vscHold=car.scWho||null}if(redMode)ahead=Math.min(ahead,.45*VP[car.idx]);if(raceState==='form')ahead=Math.min(ahead,formCap(car)*1.15);const yy=raceState==='race'&&!car.pit&&yAt(car.idx);if(yy&&yy.dbl)ahead=Math.min(ahead,.85*VP[car.idx])}
-  const aheadC=VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car));
+  const aheadC=VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car))*dmgSpeed(car);
   if(SET.assist==='full'){thr=v<ahead*.985?1:0;brk=v>ahead*1.02?clamp((v-ahead)/6,.3,1):0}
   else if(SET.assist==='brake'&&v>(vscT>0?aheadC:ahead)*1.03){ahead=vscT>0?aheadC:ahead;brk=Math.max(brk,clamp((v-ahead)/6,.3,1));thr=0}
   if(raceState==='lights'){lightsT+=dt;thrK=rawThr;
@@ -3083,7 +3097,7 @@ function step(dt){
   for(const c of[car,...ai])if(c.wall&&c.wallV>18&&!c.out)addYellow(c.idx,c.wallV>28,12,c.wallV>45,nm(c)+' hit the wall')}
 }
 function hitDamage(c,amt){if(raceState!=='race'||c.out)return;amt*=SET.dmg==='off'?0:SET.dmg==='light'?.5:1;if(amt<=0)return;c.dmg=Math.min(1,(c.dmg||0)+amt);if(c.dmg>=1){c.out=true;c.box=false;c.pit=null;{const i=c.idx,l=(c.lat>=0?1:-1)*(WALL-1.3),rx=-Math.sin(HD[i]),rz=Math.cos(HD[i]);c.x=PX[i]+rx*l;c.z=PZ[i]+rz*l;c.v=0}{recentOut=recentOut.filter(t=>raceT-t<10);recentOut.push(raceT);const where=turnName(c.idx);addYellow(c.idx,true,60,true,nm(c)+' crashed',c);if(recentOut.length>=2)callRed('Multiple cars stopped at '+where);else if((c.wallV||0)>50&&Math.random()<.35)callRed('Barrier repairs needed at '+where);else callSC(nm(c)+' crashed at '+where)}rc('Retirement · '+nm(c)+' · heavy damage','flag');if(c===car){banner('Retired','Too much damage to continue');setTimeout(()=>{if(raceState==='race')finishRace()},2500)}else banner(c.code+' retires','Heavy damage')}
-  else if(c===car&&amt>.08)banner('Front wing damage',Math.round(c.dmg*100)+'% · about '+lossD(c.dmg).toFixed(1)+' s a lap'+(car.engOn&&SET.eng?'':(c.dmg>.35?' · consider boxing':' · fine to stay out')))}
+  else if(c===car&&amt>.08)banner((c.broken&&c.broken.RW)?'Rear wing gone':(c.broken&&c.broken.NOSE)?'Nose gone':(c.broken&&(c.broken.FWP||c.broken.FWN))?'Front wing damage':'Car damage','About '+dmgLoss(c).toFixed(1)+' s a lap'+(car.engOn&&SET.eng?'':(c.dmg>.35?' · consider boxing':' · fine to stay out')))}
 const vscRef=i=>.6*VP[i];
 const runningVSC=o=>!o.out&&!o.pit&&!o.failing&&o.v>.5*vscRef(o.idx);
 function vscFollow(c){let cap=Infinity,who=null;for(const o of[car,...ai]){if(o===c||!runningVSC(o))continue;let d=((o.idx-c.idx+N)%N)*DS;if(d>N*DS/2)d-=N*DS;if(d>0&&d<70){const t=o.v+(d-30)*.12;if(t<cap){cap=t;who=o}}}return{cap,who}}
@@ -3231,7 +3245,7 @@ function finishRace(){if(raceState==='done')return;raceState='done';const rows=[
     return'<tr class="'+(r.me?'me':'')+'"><td>'+pos+'</td><td><span class="sw" style="background:'+r.col+'"></span>'+esc(r.name)+(r.me?' (you)':'')+'</td><td>'+gap+'</td><td>'+[r.served?r.served+' s served':'',r.pen?'+'+r.pen+' s':''].filter(Boolean).join(', ')+'</td><td>'+r.stops+'</td><td>'+(pts||'')+'</td></tr>'}).join('');
   setTimeout(()=>{if(raceState==='done'){state='results';$('results').classList.add('on');if(audio.ac)audio.ac.suspend()}},2500);banner(mine.status||'Chequered flag',mine.status?'':'P'+myPos+((car.pen+(car.post||0))?' after penalties':''))}
 function aiDrive(c,dt){
-  if(raceState==='race'&&!c.box&&!c.pit){const left=RL-c.lap;if((c.stopLap&&!c.stops&&c.lap>=c.stopLap)||(c.wear>.62&&left>1)||(c.pen>0&&c.wear>.4&&left>3)||((vscT>4||scMode==='out')&&!c.stops&&SET.rule2!==false&&SET.laps>=3&&left>2&&c.wear>.15)){c.box=true;let n=left>7?'H':left>3?'M':'S';if(!c.stops&&n===c.tyre)n=c.tyre==='M'?(left>5?'H':'S'):'M';c.next=n}}
+  if(raceState==='race'&&!c.box&&!c.pit){const left=RL-c.lap;if((c.stopLap&&!c.stops&&c.lap>=c.stopLap)||(c.wear>.62&&left>1)||(c.pen>0&&c.wear>.4&&left>3)||((vscT>4||scMode==='out')&&!c.stops&&SET.rule2!==false&&SET.laps>=3&&left>2&&c.wear>.15)||(left>1&&dmgLoss(c)*(left-1)>20)){c.box=true;let n=left>7?'H':left>3?'M':'S';if(!c.stops&&n===c.tyre)n=c.tyre==='M'?(left>5?'H':'S'):'M';c.next=n}}
   if(c.pit){const [t,b,s2]=pitControls(c,dt);phys(c,t,b,s2,dt,false);return}
   let tgt=c.pref,cap=Infinity;const LEN_=N*DS;let chase=false,yieldTo=false;
   for(const o of[car,...ai]){if(o===c)continue;let d=((o.idx-c.idx+N)%N)*DS;if(d>LEN_/2)d-=LEN_;const dl=o.lat-c.lat;
@@ -3243,7 +3257,7 @@ function aiDrive(c,dt){
   c.lane+=(clamp(tgt,-6,6)-c.lane)*Math.min(1,dt*1.4);
   const la=Math.round((8+c.v*.5)/DS),j=(c.idx+la)%N,tx=PX[j]-Math.sin(HD[j])*c.lane,tz=PZ[j]+Math.cos(HD[j])*c.lane;
   const st=clamp(angDiff(Math.atan2(tz-c.z,tx-c.x),c.h)*6,-1,1);
-  const li=(c.idx+Math.round((c.v*.35+4)/DS))%N;let base=vscT>0?vscRef(li):VP[li]*c.skill*Math.sqrt(gripOf(c));
+  const li=(c.idx+Math.round((c.v*.35+4)/DS))%N;let base=vscT>0?vscRef(li):VP[li]*c.skill*Math.sqrt(gripOf(c))*dmgSpeed(c);
   if(vscT>0)cap=Math.min(cap,vscFollow(c).cap);
   {const sc=scCap(c);if(sc!=null){base=Math.min(base,.8*VP[li]);cap=Math.min(cap,sc)}if(redMode)cap=Math.min(cap,.45*VP[li]);if(raceState==='form')cap=Math.min(cap,formCap(c));const yC=raceState==='race'&&yAt(li);if(yC){base*=yC.dbl?.86:.96;for(const o of[car,...ai]){if(o===c||!isRunning(o))continue;const d=((o.idx-c.idx+N)%N)*DS;if(d>0&&d<30)cap=Math.min(cap,o.v+.3)}}}
   if(c.giveBack){const o=c.giveBack.o;if(prog(c)<prog(o)||o.out){if(!o.out)rc('Position returned · '+nm(c)+' let '+nm(o)+' back through','ok');c.giveBack=null}else{cap=Math.min(cap,o.v*.75);tgt=c.lat>0?5.5:-5.5;c.giveBack.t-=dt;if(c.giveBack.t<=0){givePen(c,'T',5,scMode?'Overtaking under the Safety Car':'Overtaking under the VSC');c.vscAhead.delete(o);c.giveBack=null}}}
@@ -3354,8 +3368,8 @@ function sparkTick(dt){const on=SET.gfx!=='perf';if(on)for(const c of[car,...ai]
 const meshOf=c=>c===car?carM:c.m;
 const DEB=[],_v3=new THREE.Vector3(),_q3=new THREE.Quaternion(),_e3=new THREE.Euler();
 const SHARD_G=new THREE.BoxGeometry(.14,.012,.09);
-function snapshot(g){if(g.userData.orig)return;g.userData.orig=[];for(const m of g.children){const a=m.geometry&&m.geometry.attributes;if(!a||!m.userData.kind)continue;g.userData.orig.push({m,pos:a.position.array.slice(),col:a.color?a.color.array.slice():null})}}
-function repairCar(c){c.broken={};c.punct=null;const g=meshOf(c);if(!g||!g.userData.orig)return;for(const o of g.userData.orig){const a=o.m.geometry.attributes;a.position.array.set(o.pos);a.position.needsUpdate=true;if(o.col){a.color.array.set(o.col);a.color.needsUpdate=true}}}
+function snapshot(g){if(g.userData.orig)return;g.userData.orig=[];for(const m of g.children){const a=m.geometry&&m.geometry.attributes;if(!a||!m.userData.kind)continue;g.userData.orig.push({m,pos:a.position.array.slice(),nor:a.normal?a.normal.array.slice():null,col:a.color?a.color.array.slice():null})}}
+function repairCar(c){c.broken={};c.bent={};c.punct=null;c.susp=0;c.pwrLoss=0;const g=meshOf(c);if(!g||!g.userData.orig)return;for(const o of g.userData.orig){const a=o.m.geometry.attributes;a.position.array.set(o.pos);a.position.needsUpdate=true;if(o.nor){a.normal.array.set(o.nor);a.normal.needsUpdate=true}if(o.col){a.color.array.set(o.col);a.color.needsUpdate=true}}}
 function clearDebris(){for(const d of DEB){scene.remove(d.o);if(d.own)d.o.traverse(m=>m.geometry&&m.geometry.dispose())}DEB.length=0}
 function launch(o,c,imp,small){const hx=Math.cos(c.h),hz=Math.sin(c.h),k=.55+Math.random()*.35;
   DEB.push({o,own:!small,v:new THREE.Vector3(hx*c.v*k+(imp?imp.x:0)+(Math.random()-.5)*(small?7:3),(small?1:2)+Math.random()*(small?5:4),hz*c.v*k+(imp?imp.z:0)+(Math.random()-.5)*(small?7:3)),
@@ -3390,12 +3404,36 @@ function hitVisual(c,lx,lz,J,dirx,dirz){if(SET.dmg==='off'||c.out&&c.broken&&Obj
   const k=SET.dmg==='light'?1.35:1;J/=k;
   if(J>1.6)scrape(c,lx,lz,J);if(J>3)shards(c,wx,wz,Math.min(10,Math.round(J)),imp);
   const front=lx>1.3,rear=lx<-1.5;let lost=0;
+  if(J>6&&SET.gfx!=='perf')for(let k=0;k<3;k++)puff(wx,.5,wz,c.v*Math.cos(c.h)*.3,c.v*Math.sin(c.h)*.3,1.2,0xb0aca4,1.1);
+  if(front&&J>3.4&&J<=5)bendPart(c,'FW'+sd,.18+Math.random()*.15);if(rear&&J>4.5&&J<=6.5)bendPart(c,'RW',.2+Math.random()*.15);
+  if(!c.susp&&J>8&&Math.abs(lz)>.45&&Math.random()<.4){c.susp=lz>0?1:-1;if(c===car)banner('Suspension damage','The car pulls to the '+(lz>0?'left':'right'));else rc(nm(c)+' · suspension damage','warn')}
+  if(!c.pwrLoss&&J>9&&(rear||Math.random()<.25)&&Math.random()<.45){c.pwrLoss=.06+Math.random()*.08;if(c===car)banner('Power unit damage','Down on power');else rc(nm(c)+' · reports power loss','warn')}
   if(front){if(J>5&&breakPart(c,'FW'+sd,imp))lost+=.1;if(J>9&&breakPart(c,'FW'+(sd==='P'?'N':'P'),imp))lost+=.1;if(J>10.5&&breakPart(c,'NOSE',imp))lost+=.1}
   if(rear&&J>6.5&&breakPart(c,'RW',imp))lost+=.22;
   if(!front&&!rear&&Math.abs(lz)>.45){if(J>5.5&&breakPart(c,'MIR'+sd,imp))lost+=.01;if(J>7.5&&Math.random()<.55)puncture(c,'W'+(lx>0?'F':'R')+sd)}
   if(J>12&&Math.random()<.5&&breakPart(c,'W'+(lx>0?'F':'R')+sd,imp))lost+=1;
   if(lost&&raceState==='race')hitDamage(c,lost)}
-function debrisTick(dt){for(let k=DEB.length-1;k>=0;k--){const d=DEB[k];d.t+=dt;if(!d.rest){d.v.y-=9.81*dt;d.o.position.addScaledVector(d.v,dt);_q3.setFromEuler(_e3.set(d.w.x*dt,d.w.y*dt,d.w.z*dt));d.o.quaternion.multiply(_q3);
+// what's broken, in words, and what it does to the car
+function dmgDesc(c){const b=c.broken||{},bt=c.bent||{},p=[];if(b.RW)p.push('the rear wing is gone, expect oversteer and wheelspin');else if(bt.RW)p.push('the rear wing is bent');
+  if(b.NOSE)p.push('the nose is gone');if(b.FWP&&b.FWN)p.push('both sides of the front wing are off, big understeer');else if(b.FWP||b.FWN)p.push('front wing damage on the '+(b.FWP?'left':'right')+', it will push in the corners');else if(bt.FWP||bt.FWN)p.push('the front wing is bent');
+  if(c.susp)p.push('suspension damage, the car pulls to the '+(c.susp>0?'left':'right'));if(c.pwrLoss)p.push('we’ve lost some power');if(!p.length)p.push('some floor and bodywork damage');return p.join(', ')}
+// medium hits bend parts instead of breaking them: droop a wing, twist the rear wing
+function bendPart(c,p,ang){c.bent=c.bent||{};if(c.bent[p]||(c.broken&&c.broken[p]))return false;const g=meshOf(c);if(!g)return false;snapshot(g);c.bent[p]=1;
+  const piv=p==='RW'?new THREE.Vector3(-2.15,.55,0):new THREE.Vector3(2.55,.3,p==='FWP'?.15:-.15),ax=p==='RW'?new THREE.Vector3(.15,0,1).normalize():new THREE.Vector3(1,0,0),q=new THREE.Quaternion().setFromAxisAngle(ax,p==='FWN'?-ang:ang),v=new THREE.Vector3();
+  for(const m of g.children){for(const r of m.userData.ranges||[]){if(r.p!==p)continue;const pa=m.geometry.attributes.position,na=m.geometry.attributes.normal;
+      for(let i=r.s;i<r.s+r.n;i++){if(pa.getY(i)<-1)continue;v.set(pa.getX(i),pa.getY(i),pa.getZ(i)).sub(piv).applyQuaternion(q).add(piv);pa.setXYZ(i,v.x,v.y,v.z);v.set(na.getX(i),na.getY(i),na.getZ(i)).applyQuaternion(q);na.setXYZ(i,v.x,v.y,v.z)}
+      pa.needsUpdate=na.needsUpdate=true}}return true}
+// smoke: from damaged power units and big impacts
+const SMK=[],smkTex=cnv(64,64,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
+function puff(x,y,z,vx,vz,sz,col,life){if(SMK.length>90){const o=SMK.shift();scene.remove(o.s);o.s.material.dispose()}const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smkTex,color:col||0x9a9a9a,transparent:true,depthWrite:false,opacity:.7}));s.position.set(x,y,z);s.scale.setScalar(sz);scene.add(s);SMK.push({s,vx,vz,t:0,life:life||1.6,sz})}
+function smokeTick(dt){for(const c of[car,...ai]){if(c.gone||c.pit==='stop')continue;const hot=(c.pwrLoss||0)>0||c.dmg>.7||c.failing>0;if(!hot||SET.gfx==='perf')continue;c.smT=(c.smT||0)-dt;if(c.smT<=0){c.smT=.07;const hx=Math.cos(c.h),hz=Math.sin(c.h);puff(c.x-hx*2.2,.7,c.z-hz*2.2,hx*c.v*.25,hz*c.v*.25,.8,c.failing>0?0x555555:0x8c8c8c,1.4)}}
+  for(let k=SMK.length-1;k>=0;k--){const o=SMK[k];o.t+=dt;const f=o.t/o.life;o.s.position.x+=o.vx*dt;o.s.position.z+=o.vz*dt;o.s.position.y+=.9*dt;o.vx*=.96;o.vz*=.96;o.s.scale.setScalar(o.sz*(1+f*3));o.s.material.opacity=.6*(1-f);if(f>=1){scene.remove(o.s);o.s.material.dispose();SMK.splice(k,1)}}}
+// cars that run over loose parts kick them along, and a big piece can cut a tyre
+function debrisHits(){for(const d of DEB){if(!d.own||d.v.y>3)continue;const p=d.o.position;for(const c of[car,...ai]){if(c.out||c.pit||c.v<12)continue;const dx=p.x-c.x,dz=p.z-c.z;if(dx*dx+dz*dz>1.6)continue;if(time-(d.kT||-9)<.6)continue;d.kT=time;
+    const hx=Math.cos(c.h),hz=Math.sin(c.h);d.rest=false;d.v.set(hx*c.v*.55+(Math.random()-.5)*4,2+Math.random()*3,hz*c.v*.55+(Math.random()-.5)*4);d.w.set((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16);
+    for(let k=0;k<6;k++)spark(p.x,p.z,hx*c.v*.5,hz*c.v*.5);if(raceState==='race'&&SET.dmg!=='off'&&Math.random()<.06)puncture(c,'W'+(Math.random()<.5?'F':'R')+(Math.random()<.5?'P':'N'));if(c===car)shake=Math.max(shake,.35)}}}
+function spark(x,z,vx,vz){const k=spI;spI=(spI+1)%SPK;spP[k*3]=x;spP[k*3+1]=.08;spP[k*3+2]=z;spV[k*3]=vx+(Math.random()-.5)*8;spV[k*3+1]=2+Math.random()*4;spV[k*3+2]=vz+(Math.random()-.5)*8;spL[k]=.2+Math.random()*.3}
+function debrisTick(dt){try{debrisHits()}catch(e){}try{smokeTick(dt)}catch(e){}for(let k=DEB.length-1;k>=0;k--){const d=DEB[k];d.t+=dt;if(!d.rest){d.v.y-=9.81*dt;d.o.position.addScaledVector(d.v,dt);_q3.setFromEuler(_e3.set(d.w.x*dt,d.w.y*dt,d.w.z*dt));d.o.quaternion.multiply(_q3);
       if(d.o.position.y<d.h){d.o.position.y=d.h;d.v.y=-d.v.y*.28;d.v.x*=.55;d.v.z*=.55;d.w.multiplyScalar(.45);if(Math.abs(d.v.y)<1&&Math.hypot(d.v.x,d.v.z)<.8)d.rest=true}}
     if(d.t>d.life){scene.remove(d.o);if(d.own)d.o.traverse(m=>m.geometry&&m.geometry.dispose());DEB.splice(k,1)}}}
 
