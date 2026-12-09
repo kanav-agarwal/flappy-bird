@@ -2518,18 +2518,18 @@ function cnv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=
 // cool = brake cooling, stop = extra pit-stop time. Flaws follow the 2026 season: Aston Martin-Honda down on power, downforce and reliability
 // (vibrations, gearbox shift problems, overweight); Cadillac short on pace with brake fires, overheating and slow stops.
 const TEAMS={
- MER:{n:'Mercedes',main:'#c8ccd0',sec:'#151515',acc:'#00d2be',pw:1,aero:1,drag:.98,wt:1,rel:.04,cool:1,stop:0},
- FER:{n:'Ferrari',main:'#dc0000',sec:'#f4f4f4',acc:'#ffd200',pw:.995,aero:.996,drag:1,wt:1,rel:.05,cool:1,stop:0},
- MCL:{n:'McLaren',main:'#ff8000',sec:'#111111',acc:'#4fc3f7',pw:.995,aero:.992,drag:.99,wt:1,rel:.05,cool:1,stop:0},
- RBR:{n:'Red Bull',main:'#1b2a6b',sec:'#ffcc00',acc:'#d1203b',pw:.988,aero:.993,drag:.99,wt:1,rel:.05,cool:1,stop:0},
- RB:{n:'Racing Bulls',main:'#f0f0f5',sec:'#2b4bd8',acc:'#d1203b',pw:.988,aero:.976,drag:1,wt:1,rel:.06,cool:1,stop:0},
- ALP:{n:'Alpine',main:'#ff87bc',sec:'#1e3c96',acc:'#f4f4f4',pw:.995,aero:.968,drag:1,wt:1,rel:.06,cool:1,stop:0},
- HAA:{n:'Haas',main:'#e8e8e8',sec:'#141414',acc:'#d0021b',pw:.995,aero:.963,drag:1,wt:1,rel:.06,cool:1,stop:0},
- AUD:{n:'Audi',main:'#a7adb3',sec:'#141414',acc:'#e1001a',pw:.978,aero:.966,drag:1,wt:1,rel:.08,cool:1,stop:0},
- WIL:{n:'Williams',main:'#1868db',sec:'#0a1f44',acc:'#f4f4f4',pw:.995,aero:.958,drag:1,wt:1,rel:.06,cool:1,stop:0},
- AST:{n:'Aston Martin',main:'#0b6e4f',sec:'#cedc00',acc:'#111111',pw:.94,aero:.94,drag:1.04,wt:.97,rel:.35,cool:1,stop:0,flaws:['gearbox'],fails:['gearbox','power unit','battery damaged by vibrations']},
- CAD:{n:'Cadillac',main:'#1c1c1e',sec:'#e8e8e8',acc:'#9a9aa0',pw:.99,aero:.948,drag:1.02,wt:.99,rel:.25,cool:.45,stop:2,flaws:['brakes','stops'],fails:['brake fire','overheating','hydraulics']}};
-const TEAM_ORDER=['RBR','MCL','MER','FER','AST','WIL','ALP','HAA','RB','AUD','CAD'];
+ MER:{n:'Mercedes',main:'#c8ccd0',sec:'#151515',acc:'#00d2be',pw:1,aero:1,drag:.98,wt:1,rel:.03,cool:1,stop:0},
+ FER:{n:'Ferrari',main:'#dc0000',sec:'#f4f4f4',acc:'#ffd200',pw:0.996,aero:0.99,drag:.99,wt:1,rel:.05,cool:1,stop:0},
+ MCL:{n:'McLaren',main:'#ff8000',sec:'#111111',acc:'#4fc3f7',pw:0.997,aero:0.988,drag:.99,wt:1,rel:.05,cool:1,stop:0},
+ RBR:{n:'Red Bull',main:'#1b2a6b',sec:'#ffcc00',acc:'#d1203b',pw:0.992,aero:0.986,drag:.99,wt:1,rel:.06,cool:1,stop:0},
+ RB:{n:'Racing Bulls',main:'#f0f0f5',sec:'#2b4bd8',acc:'#d1203b',pw:0.99,aero:0.968,drag:1,wt:1,rel:.07,cool:1,stop:0},
+ ALP:{n:'Alpine',main:'#ff87bc',sec:'#1e3c96',acc:'#f4f4f4',pw:0.996,aero:0.962,drag:1,wt:1,rel:.06,cool:1,stop:0},
+ HAA:{n:'Haas',main:'#e8e8e8',sec:'#141414',acc:'#d0021b',pw:0.993,aero:0.954,drag:1,wt:1,rel:.07,cool:1,stop:0},
+ AUD:{n:'Audi',main:'#a7adb3',sec:'#141414',acc:'#e1001a',pw:0.98,aero:0.953,drag:1,wt:1,rel:.09,cool:1,stop:0},
+ WIL:{n:'Williams',main:'#1868db',sec:'#0a1f44',acc:'#f4f4f4',pw:0.996,aero:0.948,drag:1.01,wt:.995,rel:.07,cool:1,stop:0},
+ AST:{n:'Aston Martin',main:'#0b6e4f',sec:'#cedc00',acc:'#111111',pw:0.945,aero:0.928,drag:1.04,wt:.97,rel:.35,cool:1,stop:0,flaws:['gearbox'],fails:['gearbox','power unit','battery damaged by vibrations']},
+ CAD:{n:'Cadillac',main:'#1c1c1e',sec:'#e8e8e8',acc:'#9a9aa0',pw:0.992,aero:0.93,drag:1.02,wt:.99,rel:.25,cool:.45,stop:2,flaws:['brakes','stops'],fails:['brake fire','overheating','hydraulics']}};
+const TEAM_ORDER=['MCL','MER','RBR','FER','WIL','RB','AST','HAA','AUD','ALP','CAD'];
 const DRIVERS_COL=TEAM_ORDER.map(t=>TEAMS[t].main);
 
 const HW=7.2,WALL=9.4;
@@ -2725,7 +2725,7 @@ try{const b=JSON.parse(localStorage.getItem('lvf1sec')||'null');if(b)best.sec=b.
 // ---------- settings model: every choice is one row you flip through ----------
 const SELS={
  laps:{l:'Race length',o:[[3,'Sprint','3 laps · about 5 minutes. One quick stop.'],[5,'Short','5 laps · about 8 minutes.'],[10,'Standard','10 laps · about 16 minutes. Real strategy.'],[20,'Long','20 laps · tyres decide it.']]},
- aiLevel:{l:'Opponents',o:[['easy','Rookie','Rivals brake early and leave gaps. Good for learning the track.'],['mid','Pro','Solid, clean racers. A tidy race wins.'],['hard','Elite','Near-perfect laps. You need a strong strategy.'],['pro','Legend','On the limit everywhere. Only a great drive wins.']]},
+ aiLevel:{l:'Opponents',o:[['easy','Rookie','Rivals drive well below the limit. Good for learning the track.'],['mid','Pro','Real 2026 pecking order: the Mercedes are the class of the field, Red Bull is a fourth-best car.'],['hard','Elite','Rivals within a whisker of the limit. Beating the Mercedes takes a great drive and strategy.'],['pro','Legend','Everyone on the absolute limit, like the real grid. A podium in the Red Bull is a great result.']]},
  gridN:{l:'Grid',o:[[9,'10 cars','The top five teams.'],[15,'16 cars','Most of the 2026 grid.'],[21,'22 cars','The full 2026 grid, Cadillac included.']]},
  slot:{l:'Start position',o:[['random','Random','A different grid slot every race.'],['pole','Pole','Start from P1 and defend.'],['mid','Midfield','Start in the middle of the pack.'],['back','Back','Start last and fight through.']]},
  rules:{l:'Realism',o:[['casual','Casual','No penalties, no damage, no Safety Car. Just race.'],['standard','Standard','Stewards, light damage, Safety Car and the two-compound rule.'],['sim','Simulation','Everything real: full damage, failures, red flags and a formation lap.'],['custom','Custom','Your own mix, set in Settings › Race rules.']]},
@@ -2735,7 +2735,7 @@ const SELS={
  steer:{l:'Steering',o:TOUCH?[['tilt','Tilt','Turn the phone like a steering wheel.'],['touch','Touch','Drag on the left pad to steer.']]:[['keys','Keyboard','Arrow keys or WASD.'],['tilt','Tilt','For phones: turn the phone like a wheel.'],['touch','Touch','Drag on screen to steer.']]},
  sens:{l:'Steering sensitivity',o:[[15,'Very quick','Full lock at 15° of tilt.'],[22,'Quick','Full lock at 22° of tilt.'],[30,'Normal','Full lock at 30° of tilt.'],[40,'Relaxed','Full lock at 40° of tilt.']]},
  invert:{l:'Tilt direction',o:[[false,'Normal','Tilt right to turn right.'],[true,'Reversed','For phones that read tilt the other way.']]},
- assist:{l:'Driving assist',o:[['off','Off','You control throttle and brakes.'],['brake','Auto brake','Brakes for you if you arrive too fast.'],['full','Auto pedals','Throttle and brakes are automatic; you steer.']]},
+ assist:{l:'Driving assist',o:[['off','Off','You control throttle and brakes.'],['brake','Auto brake','Brakes for you if you arrive too fast.'],['full','Auto pedals','Throttle and brakes are automatic and a bit cautious; you steer.']]},
  tod:{l:'Time of day',o:[['day','Day','Desert sun, sharp shadows and a clear sky.'],['sunset','Sunset','Golden hour as the Strip lights come on.'],['night','Night','The real Las Vegas GP: under the lights.']]},
  gfx:{l:'Graphics',o:[['perf','Performance','Smoothest frame rate. No glow effects.'],['bal','Balanced','Light glow and sharper image. Good for most phones.'],['ultra','Ultra','Full glow, sparks and reflections. Best on computers and new phones.']]},
  cam:{l:'Camera',o:[['chase','Chase','Behind the car. Press V or tap the camera to switch.'],['tcam','T-cam','Above the driver’s head.'],['cockpit','Cockpit','Through the halo.']]},
@@ -2833,9 +2833,12 @@ let state='start',lapT=0,lapOn=false,lapValid=true,half=false,frames=[],split=ne
 function placeAt(i){car.idx=i;car.x=PX[i];car.z=PZ[i];car.h=HD[i];car.v=0;car.steer=0;prevIdx=i;lapOn=false;lapT=0;half=false;frames=[];ghostM.visible=false}
 const START_I=(N-Math.round(90/DS))%N;placeAt(START_I);
 const LIV=['#3d7bff','#ffd23f','#2fe38a','#ff7a2e','#f4f2ff','#14151c','#2fe3d0','#b26bff','#c0392b','#0b6e4f','#ff9ec7','#8a8f9c','#1e3a8a','#e5b80b','#6b2fd6','#00a6a6','#ff4d6d','#7bd389','#d97706'];
-const LEVEL={easy:[.84,.9],mid:[.9,.955],hard:[.955,.995],pro:[.985,1.01]};const LVL={easy:.9,mid:.955,hard:.99,pro:1};
+const LEVEL={easy:[.88,.93],mid:[.95,.98],hard:[.98,.995],pro:[.995,1.005]};const LVL={easy:.925,mid:.97,hard:.988,pro:1};
 // 2026 grid, roughly fastest first; you are Max Verstappen
-const DRIVERS=[['RUS','George Russell','MER',.995],['ANT','Kimi Antonelli','MER',.985],['LEC','Charles Leclerc','FER',.995],['HAM','Lewis Hamilton','FER',.985],['NOR','Lando Norris','MCL',.995],['PIA','Oscar Piastri','MCL',.99],['HAD','Isack Hadjar','RBR',.975],['LAW','Liam Lawson','RB',.975],['LIN','Arvid Lindblad','RB',.965],['GAS','Pierre Gasly','ALP',.98],['COL','Franco Colapinto','ALP',.965],['OCO','Esteban Ocon','HAA',.975],['BEA','Oliver Bearman','HAA',.975],['HUL','Nico Hülkenberg','AUD',.975],['BOR','Gabriel Bortoleto','AUD',.97],['SAI','Carlos Sainz','WIL',.985],['ALB','Alex Albon','WIL',.98],['ALO','Fernando Alonso','AST',.99],['STR','Lance Stroll','AST',.96],['PER','Sergio Pérez','CAD',.975],['BOT','Valtteri Bottas','CAD',.975]];
+const DRIVERS=[['ANT','Kimi Antonelli','MER',1],['RUS','George Russell','MER',0.998],['NOR','Lando Norris','MCL',0.998],['HAM','Lewis Hamilton','FER',0.996],['LEC','Charles Leclerc','FER',0.997],
+  ['PIA','Oscar Piastri','MCL',0.994],['HAD','Isack Hadjar','RBR',0.993],['LAW','Liam Lawson','RB',0.99],['GAS','Pierre Gasly','ALP',0.992],['LIN','Arvid Lindblad','RB',0.988],['COL','Franco Colapinto','ALP',0.989],
+  ['BEA','Oliver Bearman','HAA',0.99],['BOR','Gabriel Bortoleto','AUD',0.99],['HUL','Nico Hülkenberg','AUD',0.99],['SAI','Carlos Sainz','WIL',0.993],['OCO','Esteban Ocon','HAA',0.988],['ALO','Fernando Alonso','AST',0.995],
+  ['ALB','Alex Albon','WIL',0.991],['STR','Lance Stroll','AST',0.982],['BOT','Valtteri Bottas','CAD',0.99],['PER','Sergio Pérez','CAD',0.99]];
 const ME={code:'VER',name:'Max Verstappen'};
 function tag(code,col){const c=document.createElement('canvas');c.width=160;c.height=56;const g=c.getContext('2d');g.fillStyle='rgba(7,8,26,.85)';g.beginPath();g.moveTo(10,4);g.arcTo(156,4,156,52,10);g.arcTo(156,52,4,52,10);g.arcTo(4,52,4,4,10);g.arcTo(4,4,156,4,10);g.fill();g.fillStyle=col;g.fillRect(12,12,8,32);g.fillStyle='#f4f2ff';g.font='900 34px "Titillium Web", Arial, sans-serif';g.textBaseline='middle';g.fillText(code,30,30);const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false}));sp.scale.set(2.6,.9,1);sp.position.y=2.4;return sp}
 const sig=()=>[SET.ai,SET.aiN,SET.start,SET.aiLevel,SET.laps].join();
@@ -3073,7 +3076,7 @@ function step(dt){
   const v=car.v;let ahead=vscT>0?vscRef((car.idx+Math.round((v*.35+4)/DS))%N):VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car))*dmgSpeed(car);if(vscT>0){const f=vscFollow(car);ahead=Math.max(4,Math.min(ahead,f.cap));car.vscHold=f.who&&f.cap<vscRef(car.idx)*.97?f.who:null}else car.vscHold=null;
   {const sc=scCap(car);if(sc!=null){ahead=Math.min(ahead,sc);car.vscHold=car.scWho||null}if(redMode)ahead=Math.min(ahead,.45*VP[car.idx]);if(raceState==='form')ahead=Math.min(ahead,formCap(car)*1.15);const yy=raceState==='race'&&!car.pit&&yAt(car.idx);if(yy&&yy.dbl)ahead=Math.min(ahead,.85*VP[car.idx])}
   const aheadC=VP[(car.idx+Math.round((v*.35+4)/DS))%N]*Math.sqrt(gripOf(car))*dmgSpeed(car);
-  if(SET.assist==='full'){thr=v<ahead*.985?1:0;brk=v>ahead*1.02?clamp((v-ahead)/6,.3,1):0}
+  if(SET.assist==='full'){const aA=ahead*.975;thr=v<aA*.985?1:0;brk=v>aA*1.02?clamp((v-aA)/6,.3,1):0}
   else if(SET.assist==='brake'&&v>(vscT>0?aheadC:ahead)*1.03){ahead=vscT>0?aheadC:ahead;brk=Math.max(brk,clamp((v-ahead)/6,.3,1));thr=0}
   if(raceState==='lights'){lightsT+=dt;thrK=rawThr;
     if(lightsT>=goAt){raceState='race';if(!redRestart)raceT=0;redRestart=false;banner('Lights out!',RL+' lap'+(RL>1?'s':'')+' · '+TY[car.tyre].n+' tyres'+(RL>=3?' · one stop needed':''))}
@@ -3262,7 +3265,7 @@ function aiDrive(c,dt){
   {const sc=scCap(c);if(sc!=null){base=Math.min(base,.8*VP[li]);cap=Math.min(cap,sc)}if(redMode)cap=Math.min(cap,.45*VP[li]);if(raceState==='form')cap=Math.min(cap,formCap(c));const yC=raceState==='race'&&yAt(li);if(yC){base*=yC.dbl?.86:.96;for(const o of[car,...ai]){if(o===c||!isRunning(o))continue;const d=((o.idx-c.idx+N)%N)*DS;if(d>0&&d<30)cap=Math.min(cap,o.v+.3)}}}
   if(c.giveBack){const o=c.giveBack.o;if(prog(c)<prog(o)||o.out){if(!o.out)rc('Position returned · '+nm(c)+' let '+nm(o)+' back through','ok');c.giveBack=null}else{cap=Math.min(cap,o.v*.75);tgt=c.lat>0?5.5:-5.5;c.giveBack.t-=dt;if(c.giveBack.t<=0){givePen(c,'T',5,scMode?'Overtaking under the Safety Car':'Overtaking under the VSC');c.vscAhead.delete(o);c.giveBack=null}}}
   const ahead=Math.min(base,Math.max(4,cap));
-  phys(c,c.v<ahead*.985?1:0,c.v>ahead*1.02?clamp((c.v-ahead)/6,.3,1):0,st,dt,c.bat>.25&&(chase||c.ovt)&&c.sm);
+  phys(c,c.v<ahead*.985?1:0,c.v>ahead*1.02?clamp((c.v-ahead)/6,.3,1):0,st,dt,(c.bat>.25&&c.sm)||(c.ovt&&c.bat>.05)||(chase&&c.bat>.5));
   if(c.v<2&&raceState!=='lights'){c.stuck+=dt;if(c.stuck>3.5){const i=c.idx,l=c.lat*.5,rx=-Math.sin(HD[i]),rz=Math.cos(HD[i]);c.x=PX[i]+rx*l;c.z=PZ[i]+rz*l;c.h=HD[i];c.sv=0;c.yaw=0;c.stuck=0}}else c.stuck=0;
 }
 function push(c,dx,dz,off){const fx=Math.cos(c.h),fz=Math.sin(c.h),lat=dx*-fz+dz*fx;c.v=Math.max(0,c.v+dx*fx+dz*fz);c.sv+=lat;c.yaw+=off*lat*.22}
